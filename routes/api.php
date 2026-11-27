@@ -73,6 +73,11 @@ use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\IncidentController;
 use App\Http\Controllers\Api\StudentIncidentController;
 use App\Http\Controllers\Api\SidebarMenuController;
+use App\Http\Controllers\Api\BookCategoryController;
+use App\Http\Controllers\Api\LibrarySubjectController;
+use App\Http\Controllers\Api\BookController;
+use App\Http\Controllers\Api\LibraryMemberController;
+use App\Http\Controllers\Api\BookIssueController;
 use App\Http\Controllers\Api\SaasController;
 use App\Http\Controllers\Api\HomeworkController;
 use App\Http\Controllers\Api\BehaviourSettingController;
@@ -288,6 +293,32 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('room-types', RoomTypeController::class);
     Route::apiResource('dormitories', DormitoryController::class);
     Route::apiResource('dormitory-rooms', DormitoryRoomController::class);
+
+    // ==========================================
+    // Library Module (7 Screens)
+    // ==========================================
+    // 1. Book Categories (Screen 4)
+    Route::apiResource('book-categories', BookCategoryController::class);
+
+    // 2. Library Subjects (Screen 1)
+    Route::get('library-subjects-dropdown', [LibrarySubjectController::class, 'dropdown']);
+    Route::apiResource('library-subjects', LibrarySubjectController::class);
+
+    // 3. Books & Book List (Screens 6 & 7)
+    Route::get('books-form-data', [BookController::class, 'formData']);
+    Route::post('books/{id}', [BookController::class, 'update']);
+    Route::apiResource('books', BookController::class);
+
+    // 4. Library Members (Screen 5: Add Member & Screen 3: Member list)
+    Route::get('library-members-candidates', [LibraryMemberController::class, 'candidates']);
+    Route::get('library-members/{id}/issues', [BookIssueController::class, 'memberIssues']);
+    Route::apiResource('library-members', LibraryMemberController::class);
+
+    // 5. Issue / Return Book & All Issued Books (Screens 2 & 3)
+    Route::get('all-issued-books/criteria', [BookIssueController::class, 'searchCriteria']);
+    Route::get('all-issued-books', [BookIssueController::class, 'index']);
+    Route::post('library-issues/{id}/return', [BookIssueController::class, 'returnBook']);
+    Route::apiResource('library-issues', BookIssueController::class);
     //fee & finance management
     Route::apiResource('fee-groups', FeeGroupController::class);
     Route::apiResource('fee-types', FeeTypeController::class);
