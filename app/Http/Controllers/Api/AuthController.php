@@ -367,6 +367,23 @@ class AuthController extends Controller
             \Illuminate\Support\Facades\Log::error('Mail sending error in forgot-password: ' . $e->getMessage());
         }
 
+        // Send Push Notification OTP to user's registered devices via Firebase FCM
+        try {
+            \App\Services\PushNotificationService::sendToUser(
+                $user->id,
+                'Password Reset Verification Code',
+                "Your password reset verification code is: {$code}. It is valid for 60 minutes.",
+                [
+                    'type'   => 'forgot_password_otp',
+                    'code'   => (string)$code,
+                    'screen' => 'ResetPassword'
+                ],
+                'auth'
+            );
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Push notification error in forgot-password: ' . $e->getMessage());
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'If your email is registered, you will receive a password reset code shortly.'
