@@ -13583,6 +13583,338 @@
                 ]
             }
         },
+        "/api/lesson-plans": {
+            "get": {
+                "tags": [
+                    "Lesson Plans"
+                ],
+                "summary": "List all lesson plans with search and filters",
+                "operationId": "4f646c5d258cae09c3cef442166885b1",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "class_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "subject_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "Approved",
+                                "Under Review",
+                                "Revision Needed",
+                                "Draft"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of lesson plans"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Lesson Plans"
+                ],
+                "summary": "Create a new lesson plan with pedagogical content and weekly schedules",
+                "operationId": "49a7789bca62d674b7a4f495db986b89",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "title"
+                                ],
+                                "properties": {
+                                    "title": {
+                                        "type": "string",
+                                        "example": "Photosynthesis & Plant Nutrition"
+                                    },
+                                    "subject_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "class_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "section_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "teacher_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "teacher_name": {
+                                        "type": "string",
+                                        "example": "Sarah Jenkins"
+                                    },
+                                    "date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-11-27"
+                                    },
+                                    "chapter_number": {
+                                        "type": "string",
+                                        "example": "Chapter 4"
+                                    },
+                                    "page_numbers": {
+                                        "type": "string",
+                                        "example": "42 - 58"
+                                    },
+                                    "no_of_periods": {
+                                        "type": "integer",
+                                        "example": 6
+                                    },
+                                    "objectives": {
+                                        "type": "string",
+                                        "example": "List the key concepts and student learning outcomes..."
+                                    },
+                                    "introductory_activities": {
+                                        "type": "string",
+                                        "example": "Warm-up hook, recall questions..."
+                                    },
+                                    "teaching_aids_activities": {
+                                        "type": "string",
+                                        "example": "Teaching aids, digital board visuals..."
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "Draft",
+                                            "Under Review"
+                                        ],
+                                        "example": "Under Review"
+                                    },
+                                    "schedules": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Lesson plan created successfully"
+                    }
+                }
+            }
+        },
+        "/api/lesson-plans/form-data": {
+            "get": {
+                "tags": [
+                    "Lesson Plans"
+                ],
+                "summary": "Get dropdown data (classes, sections, subjects, statuses) for creating/editing lesson plans",
+                "operationId": "a164c5726f8e70068e341f6d5c6e4f69",
+                "responses": {
+                    "200": {
+                        "description": "Form dropdown data"
+                    }
+                }
+            }
+        },
+        "/api/lesson-plans/{id}": {
+            "get": {
+                "tags": [
+                    "Lesson Plans"
+                ],
+                "summary": "View lesson plan details including pedagogical content and weekly schedules",
+                "operationId": "d390c841baa7c53d79f4326ba581433e",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lesson plan details"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Lesson Plans"
+                ],
+                "summary": "Update lesson plan and weekly schedule",
+                "operationId": "9a691ed503e3e6c043ee2229fb401569",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lesson plan updated successfully"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Lesson Plans"
+                ],
+                "summary": "Soft delete a lesson plan",
+                "operationId": "ef5f9e0cf95ff3cc427176b3ad2725d4",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lesson plan deleted successfully"
+                    }
+                }
+            }
+        },
+        "/api/lesson-plan-approvals": {
+            "get": {
+                "tags": [
+                    "Lesson Plans"
+                ],
+                "summary": "ACO / Principal Lesson Plan Approvals Table",
+                "operationId": "aefe3ced8e02e297d5e283d049851db3",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of lesson plans for approval"
+                    }
+                }
+            }
+        },
+        "/api/lesson-plan-approvals/{id}/action": {
+            "post": {
+                "tags": [
+                    "Lesson Plans"
+                ],
+                "summary": "Approve, Request Revision, or Reject a lesson plan (ACO / Principal)",
+                "operationId": "7d0f5b7055667957d80e850a3fc0a5f3",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "action"
+                                ],
+                                "properties": {
+                                    "action": {
+                                        "type": "string",
+                                        "enum": [
+                                            "Approved",
+                                            "Revision Needed",
+                                            "Rejected"
+                                        ],
+                                        "example": "Approved"
+                                    },
+                                    "remarks": {
+                                        "type": "string",
+                                        "example": "Approved by ACO."
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Action applied successfully"
+                    }
+                }
+            }
+        },
         "/api/library-members": {
             "get": {
                 "tags": [
@@ -30646,6 +30978,10 @@
         }
     },
     "tags": [
+        {
+            "name": "Lesson Plans",
+            "description": "APIs for Lesson Planning, Schedules, and ACO/Principal Approvals"
+        },
         {
             "name": "3. Academic Infrastructure - Academic Category",
             "description": "3. Academic Infrastructure - Academic Category"

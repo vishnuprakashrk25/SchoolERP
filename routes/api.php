@@ -78,6 +78,7 @@ use App\Http\Controllers\Api\LibrarySubjectController;
 use App\Http\Controllers\Api\BookController;
 use App\Http\Controllers\Api\LibraryMemberController;
 use App\Http\Controllers\Api\BookIssueController;
+use App\Http\Controllers\Api\LessonPlanController;
 use App\Http\Controllers\Api\SaasController;
 use App\Http\Controllers\Api\HomeworkController;
 use App\Http\Controllers\Api\BehaviourSettingController;
@@ -319,6 +320,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('all-issued-books', [BookIssueController::class, 'index']);
     Route::post('library-issues/{id}/return', [BookIssueController::class, 'returnBook']);
     Route::apiResource('library-issues', BookIssueController::class);
+
+    // ==========================================
+    // LESSON PLANNING & APPROVALS MODULE
+    // ==========================================
+    Route::get('lesson-plans/form-data', [LessonPlanController::class, 'formData']);
+    Route::get('lesson-plan-approvals', [LessonPlanController::class, 'approvals']);
+    Route::post('lesson-plan-approvals/{id}/action', [LessonPlanController::class, 'actionApproval']);
+    Route::apiResource('lesson-plans', LessonPlanController::class);
     //fee & finance management
     Route::apiResource('fee-groups', FeeGroupController::class);
     Route::apiResource('fee-types', FeeTypeController::class);
