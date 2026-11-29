@@ -13334,6 +13334,245 @@
                 ]
             }
         },
+        "/api/id-cards": {
+            "get": {
+                "tags": [
+                    "ID Card Management"
+                ],
+                "summary": "List all ID card templates with search and pagination",
+                "operationId": "fb4edece5bbc5cd5e35b68019c50bbc9",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "role",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "Student",
+                                "Staff",
+                                "Visitor"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "layout",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "Portrait",
+                                "Landscape"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of ID card templates"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "ID Card Management"
+                ],
+                "summary": "Create new ID card template with branding and draggable field positions",
+                "operationId": "807ae424211ce68803fcfed10069c7b2",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "title"
+                                ],
+                                "properties": {
+                                    "title": {
+                                        "type": "string",
+                                        "example": "Student ID Card"
+                                    },
+                                    "role": {
+                                        "type": "string",
+                                        "example": "Student"
+                                    },
+                                    "layout": {
+                                        "type": "string",
+                                        "example": "Portrait"
+                                    },
+                                    "page_layout_width": {
+                                        "type": "number",
+                                        "example": 57
+                                    },
+                                    "page_layout_height": {
+                                        "type": "number",
+                                        "example": 89
+                                    },
+                                    "background_image": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    },
+                                    "logo": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    },
+                                    "signature": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "ID card template created successfully"
+                    }
+                }
+            }
+        },
+        "/api/id-cards/form-data": {
+            "get": {
+                "tags": [
+                    "ID Card Management"
+                ],
+                "summary": "Get designer presets, standard dimensions, themes, and field configs",
+                "operationId": "bb429c491ea79b30205c37e8519c2545",
+                "responses": {
+                    "200": {
+                        "description": "Form dropdown and designer data"
+                    }
+                }
+            }
+        },
+        "/api/id-cards/{id}": {
+            "get": {
+                "tags": [
+                    "ID Card Management"
+                ],
+                "summary": "Get details of a single ID card template",
+                "operationId": "039530441d11c2dbc7155325a085369f",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "ID card template details"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "ID Card Management"
+                ],
+                "summary": "Update ID card template (POST supports multipart uploads)",
+                "operationId": "8a3d1a804289998cacec7e2a9c4d7afa",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "ID card template updated successfully"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "ID Card Management"
+                ],
+                "summary": "Delete ID card template",
+                "operationId": "c6fb82faacb5bb4e88384da53679dbec",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "ID card template deleted successfully"
+                    }
+                }
+            }
+        },
+        "/api/id-cards/{id}/preview": {
+            "get": {
+                "tags": [
+                    "ID Card Management"
+                ],
+                "summary": "Preview ID card template rendered with dynamic student/staff data",
+                "operationId": "8a60f2f8fa5a3cb8a32440bbb62ff43b",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "user_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "role",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Preview payload"
+                    }
+                }
+            }
+        },
         "/api/incidents": {
             "get": {
                 "tags": [
@@ -30978,6 +31217,10 @@
         }
     },
     "tags": [
+        {
+            "name": "ID Card Management",
+            "description": "APIs for ID Card Designer, Templates, Custom Layouts & Generation"
+        },
         {
             "name": "Lesson Plans",
             "description": "APIs for Lesson Planning, Schedules, and ACO/Principal Approvals"

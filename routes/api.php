@@ -79,6 +79,7 @@ use App\Http\Controllers\Api\BookController;
 use App\Http\Controllers\Api\LibraryMemberController;
 use App\Http\Controllers\Api\BookIssueController;
 use App\Http\Controllers\Api\LessonPlanController;
+use App\Http\Controllers\Api\IdCardController;
 use App\Http\Controllers\Api\SaasController;
 use App\Http\Controllers\Api\HomeworkController;
 use App\Http\Controllers\Api\BehaviourSettingController;
@@ -347,6 +348,14 @@ Route::middleware('auth:sanctum')->group(function () {
     //certificate
     Route::apiResource('certificate-templates', CertificateTemplateController::class);
     Route::apiResource('generated-certificates', GeneratedCertificateController::class);
+
+    // ==========================================
+    // ID CARD DESIGNER & TEMPLATES MODULE
+    // ==========================================
+    Route::get('id-cards/form-data', [IdCardController::class, 'formData']);
+    Route::get('id-cards/{id}/preview', [IdCardController::class, 'preview']);
+    Route::post('id-cards/{id}', [IdCardController::class, 'update']);
+    Route::apiResource('id-cards', IdCardController::class);
     //study meterial
     Route::apiResource('assignments', AssignmentController::class);
     Route::apiResource('assignment-submissions', AssignmentSubmissionController::class);
