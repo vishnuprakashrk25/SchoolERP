@@ -449,15 +449,21 @@
                                 "properties": {
                                     "name": {
                                         "type": "string",
-                                        "example": "name"
+                                        "example": "2027-2028"
                                     },
                                     "start_date": {
                                         "type": "string",
-                                        "example": "start_date"
+                                        "format": "date",
+                                        "example": "2027-04-01"
                                     },
                                     "end_date": {
                                         "type": "string",
-                                        "example": "end_date"
+                                        "format": "date",
+                                        "example": "2028-03-31"
+                                    },
+                                    "is_current": {
+                                        "type": "boolean",
+                                        "example": false
                                     }
                                 },
                                 "type": "object"
@@ -648,15 +654,21 @@
                                 "properties": {
                                     "name": {
                                         "type": "string",
-                                        "example": "name"
+                                        "example": "2027-2028"
                                     },
                                     "start_date": {
                                         "type": "string",
-                                        "example": "start_date"
+                                        "format": "date",
+                                        "example": "2027-04-01"
                                     },
                                     "end_date": {
                                         "type": "string",
-                                        "example": "end_date"
+                                        "format": "date",
+                                        "example": "2028-03-31"
+                                    },
+                                    "is_current": {
+                                        "type": "boolean",
+                                        "example": false
                                     }
                                 },
                                 "type": "object"

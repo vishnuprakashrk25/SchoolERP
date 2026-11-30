@@ -70,9 +70,10 @@ class AcademicYearController extends Controller
      *          required=true,
      *          @OA\JsonContent(
      *              required={"name","start_date","end_date"},
-     *              @OA\Property(property="name", type="string", example="name"),
-     *              @OA\Property(property="start_date", type="string", example="start_date"),
-     *              @OA\Property(property="end_date", type="string", example="end_date")
+     *              @OA\Property(property="name", type="string", example="2027-2028"),
+     *              @OA\Property(property="start_date", type="string", format="date", example="2027-04-01"),
+     *              @OA\Property(property="end_date", type="string", format="date", example="2028-03-31"),
+     *              @OA\Property(property="is_current", type="boolean", example=false)
      *          )
      *      ),
      *      @OA\Response(
@@ -112,25 +113,34 @@ class AcademicYearController extends Controller
 
     public function store(Request $request)
     {
-
-        $validator = Validator::make($request->all(),[
-            'name'=>'required',
-            'start_date'=>'required',
-            'end_date'=>'required'
+        $validator = Validator::make($request->all(), [
+            'name'       => 'required|string',
+            'start_date' => 'required|date',
+            'end_date'   => 'required|date',
+            'is_current' => 'nullable|boolean'
         ]);
 
-        if($validator->fails()){
+        if ($validator->fails()) {
             return response()->json([
-                'errors'=>$validator->errors()
-            ],422);
+                'errors' => $validator->errors()
+            ], 422);
         }
 
-        $year = AcademicYear::create($request->all());
+        $isCurrent = $request->boolean('is_current', false);
+
+        if ($isCurrent) {
+            AcademicYear::where('is_current', true)->update(['is_current' => false]);
+        }
+
+        $data = $request->only(['name', 'start_date', 'end_date']);
+        $data['is_current'] = $isCurrent;
+
+        $year = AcademicYear::create($data);
 
         return response()->json([
-            'success'=>true,
-            'data'=>$year
-        ]);
+            'success' => true,
+            'data'    => $year
+        ], 201);
     }
     /**
      * @OA\Get(
@@ -211,9 +221,10 @@ class AcademicYearController extends Controller
      *          required=true,
      *          @OA\JsonContent(
      *              required={"name","start_date","end_date"},
-     *              @OA\Property(property="name", type="string", example="name"),
-     *              @OA\Property(property="start_date", type="string", example="start_date"),
-     *              @OA\Property(property="end_date", type="string", example="end_date")
+     *              @OA\Property(property="name", type="string", example="2027-2028"),
+     *              @OA\Property(property="start_date", type="string", format="date", example="2027-04-01"),
+     *              @OA\Property(property="end_date", type="string", format="date", example="2028-03-31"),
+     *              @OA\Property(property="is_current", type="boolean", example=false)
      *          )
      *      ),
      *      @OA\Response(
@@ -255,27 +266,39 @@ class AcademicYearController extends Controller
      * )
      */
 
-    public function update(Request $request,$id)
+    public function update(Request $request, $id)
     {
         $year = AcademicYear::findOrFail($id);
 
-        $validator = Validator::make($request->all(),[
-            'name'=>'required',
-            'start_date'=>'required',
-            'end_date'=>'required'
+        $validator = Validator::make($request->all(), [
+            'name'       => 'required|string',
+            'start_date' => 'required|date',
+            'end_date'   => 'required|date',
+            'is_current' => 'nullable|boolean'
         ]);
 
-        if($validator->fails()){
+        if ($validator->fails()) {
             return response()->json([
-                'errors'=>$validator->errors()
-            ],422);
+                'errors' => $validator->errors()
+            ], 422);
         }
 
-        $year->update($request->all());
+        $data = $request->only(['name', 'start_date', 'end_date']);
+
+        if ($request->has('is_current')) {
+            $isCurrent = $request->boolean('is_current');
+            $data['is_current'] = $isCurrent;
+            if ($isCurrent) {
+                AcademicYear::where('id', '!=', $year->id)->update(['is_current' => false]);
+            }
+        }
+
+        $year->update($data);
 
         return response()->json([
-            'success'=>true,
-            'message'=>'Updated'
+            'success' => true,
+            'message' => 'Updated',
+            'data'    => $year->fresh()
         ]);
     }
     /**
