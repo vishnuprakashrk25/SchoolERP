@@ -26,6 +26,7 @@ class LessonPlanController extends Controller
      *     path="/api/lesson-plans",
      *     summary="List all lesson plans with search and filters",
      *     tags={"Lesson Plans"},
+     *     security={{"sanctum":{}}},
      *     @OA\Parameter(name="search", in="query", required=false, @OA\Schema(type="string")),
      *     @OA\Parameter(name="class_id", in="query", required=false, @OA\Schema(type="integer")),
      *     @OA\Parameter(name="subject_id", in="query", required=false, @OA\Schema(type="integer")),
@@ -107,6 +108,7 @@ class LessonPlanController extends Controller
      *     path="/api/lesson-plans/form-data",
      *     summary="Get dropdown data (classes, sections, subjects, statuses) for creating/editing lesson plans",
      *     tags={"Lesson Plans"},
+     *     security={{"sanctum":{}}},
      *     @OA\Response(response=200, description="Form dropdown data")
      * )
      */
@@ -150,6 +152,7 @@ class LessonPlanController extends Controller
      *     path="/api/lesson-plans",
      *     summary="Create a new lesson plan with pedagogical content and weekly schedules",
      *     tags={"Lesson Plans"},
+     *     security={{"sanctum":{}}},
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
@@ -309,6 +312,7 @@ class LessonPlanController extends Controller
      *     path="/api/lesson-plans/{id}",
      *     summary="View lesson plan details including pedagogical content and weekly schedules",
      *     tags={"Lesson Plans"},
+     *     security={{"sanctum":{}}},
      *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
      *     @OA\Response(response=200, description="Lesson plan details")
      * )
@@ -336,6 +340,7 @@ class LessonPlanController extends Controller
      *     path="/api/lesson-plans/{id}",
      *     summary="Update lesson plan and weekly schedule",
      *     tags={"Lesson Plans"},
+     *     security={{"sanctum":{}}},
      *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
      *     @OA\Response(response=200, description="Lesson plan updated successfully")
      * )
@@ -442,6 +447,7 @@ class LessonPlanController extends Controller
      *     path="/api/lesson-plans/{id}",
      *     summary="Soft delete a lesson plan",
      *     tags={"Lesson Plans"},
+     *     security={{"sanctum":{}}},
      *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
      *     @OA\Response(response=200, description="Lesson plan deleted successfully")
      * )
@@ -470,6 +476,7 @@ class LessonPlanController extends Controller
      *     path="/api/lesson-plan-approvals",
      *     summary="ACO / Principal Lesson Plan Approvals Table",
      *     tags={"Lesson Plans"},
+     *     security={{"sanctum":{}}},
      *     @OA\Parameter(name="search", in="query", required=false, @OA\Schema(type="string")),
      *     @OA\Parameter(name="status", in="query", required=false, @OA\Schema(type="string")),
      *     @OA\Parameter(name="per_page", in="query", required=false, @OA\Schema(type="integer", default=10)),
@@ -536,6 +543,7 @@ class LessonPlanController extends Controller
      *     path="/api/lesson-plan-approvals/{id}/action",
      *     summary="Approve, Request Revision, or Reject a lesson plan (ACO / Principal)",
      *     tags={"Lesson Plans"},
+     *     security={{"sanctum":{}}},
      *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
      *     @OA\RequestBody(
      *         required=true,

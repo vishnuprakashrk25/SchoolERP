@@ -13389,7 +13389,12 @@
                     "200": {
                         "description": "List of ID card templates"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             },
             "post": {
                 "tags": [
@@ -13448,7 +13453,12 @@
                     "201": {
                         "description": "ID card template created successfully"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
         "/api/id-cards/form-data": {
@@ -13462,7 +13472,12 @@
                     "200": {
                         "description": "Form dropdown and designer data"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
         "/api/id-cards/{id}": {
@@ -13486,7 +13501,12 @@
                     "200": {
                         "description": "ID card template details"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             },
             "post": {
                 "tags": [
@@ -13508,7 +13528,12 @@
                     "200": {
                         "description": "ID card template updated successfully"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             },
             "delete": {
                 "tags": [
@@ -13530,7 +13555,12 @@
                     "200": {
                         "description": "ID card template deleted successfully"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
         "/api/id-cards/{id}/preview": {
@@ -13570,7 +13600,12 @@
                     "200": {
                         "description": "Preview payload"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
         "/api/incidents": {
@@ -13882,7 +13917,12 @@
                     "200": {
                         "description": "List of lesson plans"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             },
             "post": {
                 "tags": [
@@ -13976,7 +14016,12 @@
                     "201": {
                         "description": "Lesson plan created successfully"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
         "/api/lesson-plans/form-data": {
@@ -13990,7 +14035,12 @@
                     "200": {
                         "description": "Form dropdown data"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
         "/api/lesson-plans/{id}": {
@@ -14014,7 +14064,12 @@
                     "200": {
                         "description": "Lesson plan details"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             },
             "put": {
                 "tags": [
@@ -14036,7 +14091,12 @@
                     "200": {
                         "description": "Lesson plan updated successfully"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             },
             "delete": {
                 "tags": [
@@ -14058,7 +14118,12 @@
                     "200": {
                         "description": "Lesson plan deleted successfully"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
         "/api/lesson-plan-approvals": {
@@ -14099,7 +14164,12 @@
                     "200": {
                         "description": "List of lesson plans for approval"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
         "/api/lesson-plan-approvals/{id}/action": {
@@ -14151,7 +14221,12 @@
                     "200": {
                         "description": "Action applied successfully"
                     }
-                }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
             }
         },
         "/api/library-members": {

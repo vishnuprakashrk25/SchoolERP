@@ -23,6 +23,7 @@ class IdCardController extends Controller
      *     path="/api/id-cards",
      *     summary="List all ID card templates with search and pagination",
      *     tags={"ID Card Management"},
+     *     security={{"sanctum":{}}},
      *     @OA\Parameter(name="search", in="query", required=false, @OA\Schema(type="string")),
      *     @OA\Parameter(name="role", in="query", required=false, @OA\Schema(type="string", enum={"Student", "Staff", "Visitor"})),
      *     @OA\Parameter(name="layout", in="query", required=false, @OA\Schema(type="string", enum={"Portrait", "Landscape"})),
@@ -93,6 +94,7 @@ class IdCardController extends Controller
      *     path="/api/id-cards/form-data",
      *     summary="Get designer presets, standard dimensions, themes, and field configs",
      *     tags={"ID Card Management"},
+     *     security={{"sanctum":{}}},
      *     @OA\Response(response=200, description="Form dropdown and designer data")
      * )
      */
@@ -240,6 +242,7 @@ class IdCardController extends Controller
      *     path="/api/id-cards",
      *     summary="Create new ID card template with branding and draggable field positions",
      *     tags={"ID Card Management"},
+     *     security={{"sanctum":{}}},
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\MediaType(
@@ -351,6 +354,7 @@ class IdCardController extends Controller
      *     path="/api/id-cards/{id}",
      *     summary="Get details of a single ID card template",
      *     tags={"ID Card Management"},
+     *     security={{"sanctum":{}}},
      *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
      *     @OA\Response(response=200, description="ID card template details")
      * )
@@ -378,6 +382,7 @@ class IdCardController extends Controller
      *     path="/api/id-cards/{id}",
      *     summary="Update ID card template (POST supports multipart uploads)",
      *     tags={"ID Card Management"},
+     *     security={{"sanctum":{}}},
      *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
      *     @OA\Response(response=200, description="ID card template updated successfully")
      * )
@@ -474,6 +479,7 @@ class IdCardController extends Controller
      *     path="/api/id-cards/{id}",
      *     summary="Delete ID card template",
      *     tags={"ID Card Management"},
+     *     security={{"sanctum":{}}},
      *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
      *     @OA\Response(response=200, description="ID card template deleted successfully")
      * )
@@ -502,6 +508,7 @@ class IdCardController extends Controller
      *     path="/api/id-cards/{id}/preview",
      *     summary="Preview ID card template rendered with dynamic student/staff data",
      *     tags={"ID Card Management"},
+     *     security={{"sanctum":{}}},
      *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
      *     @OA\Parameter(name="user_id", in="query", required=false, @OA\Schema(type="integer")),
      *     @OA\Parameter(name="role", in="query", required=false, @OA\Schema(type="string")),
