@@ -2210,12 +2210,12 @@
                                     "email": {
                                         "type": "string",
                                         "format": "email",
-                                        "example": "admin@admin.com"
+                                        "example": "support@cyberduce.com"
                                     },
                                     "password": {
                                         "type": "string",
                                         "format": "password",
-                                        "example": "password"
+                                        "example": "Pass@Tes313#"
                                     },
                                     "cf_turnstile_response": {
                                         "description": "Cloudflare Turnstile verification token (also accepts cf-turnstile-response or CF-Turnstile-Response header)",

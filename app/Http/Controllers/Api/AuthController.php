@@ -34,8 +34,8 @@ class AuthController extends Controller
      *          required=true,
      *          @OA\JsonContent(
      *              required={"email","password","cf_turnstile_response"},
-     *              @OA\Property(property="email", type="string", format="email", example="admin@admin.com"),
-     *              @OA\Property(property="password", type="string", format="password", example="password"),
+     *              @OA\Property(property="email", type="string", format="email", example="support@cyberduce.com"),
+     *              @OA\Property(property="password", type="string", format="password", example="Pass@Tes313#"),
      *              @OA\Property(property="cf_turnstile_response", type="string", description="Cloudflare Turnstile verification token (also accepts cf-turnstile-response or CF-Turnstile-Response header)", example="1x00000000000000000000AA")
      *          )
      *      ),
