@@ -210,13 +210,12 @@ class EventController extends Controller
      *      @OA\RequestBody(
      *          required=true,
      *          @OA\JsonContent(
-     *              required={"title", "start_date", "description", "location"},
+     *              required={"title", "start_date", "description", "roles", "location"},
      *              @OA\Property(property="title", type="string", example="Annual Sports Day"),
      *              @OA\Property(property="description", type="string", example="Inter-house athletics meet"),
      *              @OA\Property(property="start_date", type="string", format="date-time", example="2026-12-10T09:00:00Z"),
      *              @OA\Property(property="end_date", type="string", format="date-time", example="2026-12-10T16:00:00Z"),
      *              @OA\Property(property="roles", type="array", @OA\Items(type="string"), example={"student", "teacher"}),
-     *              @OA\Property(property="role", type="string", description="Optional fallback if roles array is not used", example="student,teacher"),
      *              @OA\Property(property="location", type="string", example="School Ground"),
      *              @OA\Property(property="url", type="string", example="https://dev.cyberduce.com"),
      *              @OA\Property(property="color", type="string", example="#4F46E5")
@@ -349,7 +348,6 @@ class EventController extends Controller
      *              @OA\Property(property="start_date", type="string", format="date-time", example="2026-12-01 09:00:00"),
      *              @OA\Property(property="end_date", type="string", format="date-time", example="2026-12-01 17:00:00"),
      *              @OA\Property(property="roles", type="array", @OA\Items(type="string"), example={"All"}),
-     *              @OA\Property(property="role", type="string", example="All"),
      *              @OA\Property(property="location", type="string", example="School Auditorium"),
      *              @OA\Property(property="url", type="string", example="https://example.com/event"),
      *              @OA\Property(property="color", type="string", example="#FF5733")

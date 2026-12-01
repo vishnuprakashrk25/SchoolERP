@@ -8124,6 +8124,7 @@
                                     "title",
                                     "start_date",
                                     "description",
+                                    "roles",
                                     "location"
                                 ],
                                 "properties": {
@@ -8154,11 +8155,6 @@
                                             "student",
                                             "teacher"
                                         ]
-                                    },
-                                    "role": {
-                                        "description": "Optional fallback if roles array is not used",
-                                        "type": "string",
-                                        "example": "student,teacher"
                                     },
                                     "location": {
                                         "type": "string",
@@ -8269,10 +8265,6 @@
                                         "example": [
                                             "All"
                                         ]
-                                    },
-                                    "role": {
-                                        "type": "string",
-                                        "example": "All"
                                     },
                                     "location": {
                                         "type": "string",
