@@ -18,6 +18,7 @@ class Event extends Model
         'end_date',
         'color',
         'role',
+        'roles',
         'location',
         'url',
         'google_event_id'
@@ -26,7 +27,28 @@ class Event extends Model
     protected $casts = [
         'start_date' => 'datetime',
         'end_date'   => 'datetime',
+        'roles'      => 'array',
     ];
+
+    /**
+     * Ensure roles always returns an array even for legacy single-role records.
+     */
+    public function getRolesAttribute($value): array
+    {
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+        if (is_array($value)) {
+            return $value;
+        }
+        if (!empty($this->attributes['role'])) {
+            return array_values(array_filter(array_map('trim', explode(',', $this->attributes['role']))));
+        }
+        return [];
+    }
 
     public function user()
     {

@@ -7997,12 +7997,61 @@
                 ]
             }
         },
+        "/api/events/roles": {
+            "get": {
+                "tags": [
+                    "Dashboard - Events"
+                ],
+                "summary": "Get selectable roles from the Roles Master for event multi-select",
+                "operationId": "getEventMasterRoles",
+                "responses": {
+                    "200": {
+                        "description": "List of roles from master table plus All option",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer",
+                                                        "example": 1
+                                                    },
+                                                    "name": {
+                                                        "type": "string",
+                                                        "example": "teacher"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/events": {
             "get": {
                 "tags": [
                     "Dashboard - Events"
                 ],
-                "summary": "Get list of calendar events",
+                "summary": "Get list of calendar events (role-based view)",
+                "description": "Admins/Super Admins see all events (optionally filtered by ?role=). Non-admin users automatically see only events assigned to their role(s), 'All', or created by them.",
                 "operationId": "getEventsList",
                 "parameters": [
                     {
@@ -8019,6 +8068,14 @@
                         "schema": {
                             "type": "string",
                             "format": "date"
+                        }
+                    },
+                    {
+                        "name": "role",
+                        "in": "query",
+                        "description": "Optional role filter (comma-separated for multiple)",
+                        "schema": {
+                            "type": "string"
                         }
                     }
                 ],
@@ -8056,7 +8113,7 @@
                 "tags": [
                     "Dashboard - Events"
                 ],
-                "summary": "Store new calendar event",
+                "summary": "Store new calendar event (supports multiple roles from Roles Master)",
                 "operationId": "storeEvent",
                 "requestBody": {
                     "required": true,
@@ -8067,35 +8124,53 @@
                                     "title",
                                     "start_date",
                                     "description",
-                                    "role",
                                     "location"
                                 ],
                                 "properties": {
                                     "title": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "example": "Annual Sports Day"
                                     },
                                     "description": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "example": "Inter-house athletics meet"
                                     },
                                     "start_date": {
                                         "type": "string",
-                                        "format": "date-time"
+                                        "format": "date-time",
+                                        "example": "2026-12-10T09:00:00Z"
                                     },
                                     "end_date": {
                                         "type": "string",
-                                        "format": "date-time"
+                                        "format": "date-time",
+                                        "example": "2026-12-10T16:00:00Z"
+                                    },
+                                    "roles": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "example": [
+                                            "student",
+                                            "teacher"
+                                        ]
                                     },
                                     "role": {
-                                        "type": "string"
+                                        "description": "Optional fallback if roles array is not used",
+                                        "type": "string",
+                                        "example": "student,teacher"
                                     },
                                     "location": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "example": "School Ground"
                                     },
                                     "url": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "example": "https://dev.cyberduce.com"
                                     },
                                     "color": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "example": "#4F46E5"
                                     }
                                 },
                                 "type": "object"
@@ -8135,6 +8210,9 @@
                 "responses": {
                     "200": {
                         "description": "Successful operation"
+                    },
+                    "403": {
+                        "description": "Forbidden for this role"
                     }
                 },
                 "security": [
@@ -8147,7 +8225,7 @@
                 "tags": [
                     "Dashboard - Events"
                 ],
-                "summary": "Update existing calendar event",
+                "summary": "Update existing calendar event (supports multiple roles)",
                 "operationId": "updateEvent",
                 "parameters": [
                     {
@@ -8182,6 +8260,15 @@
                                         "type": "string",
                                         "format": "date-time",
                                         "example": "2026-12-01 17:00:00"
+                                    },
+                                    "roles": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "example": [
+                                            "All"
+                                        ]
                                     },
                                     "role": {
                                         "type": "string",

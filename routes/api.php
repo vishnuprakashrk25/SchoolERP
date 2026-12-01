@@ -147,7 +147,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/general-settings', [GeneralSettingsController::class, 'update']);
         Route::post('/general-settings/logo', [GeneralSettingsController::class, 'uploadLogo']);
         Route::post('/general-settings/favicon', [GeneralSettingsController::class, 'uploadFavicon']);
-        Route::post('/general-settings/pdf-logo', [GeneralSettingsController::class, 'uploadPdfLogo']);
     });
 
 
@@ -388,6 +387,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('dashboard/teacher-widgets', [App\Http\Controllers\Api\DashboardController::class, 'teacherWidgets']);
     Route::get('teacher/widgets', [App\Http\Controllers\Api\DashboardController::class, 'teacherWidgets']);
     Route::apiResource('todos', TodoController::class);
+    Route::get('events/roles', [EventController::class, 'roles']);
     Route::apiResource('events', EventController::class);
 
     // Google Calendar OAuth & Sync
