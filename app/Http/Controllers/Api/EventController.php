@@ -47,33 +47,21 @@ class EventController extends Controller
     }
 
     /**
-     * Normalize single `role` string or `roles` array into a clean unique array of role names.
+     * Normalize `roles` array (or JSON/comma-separated string) into a clean unique array of role names.
      */
     private function normalizeRolesInput(Request $request): array
     {
-        $roles = [];
-
-        if ($request->filled('roles')) {
-            $raw = $request->input('roles');
-            if (is_string($raw)) {
-                $decoded = json_decode($raw, true);
-                $raw = is_array($decoded) ? $decoded : explode(',', $raw);
-            }
-            if (is_array($raw)) {
-                $roles = array_merge($roles, $raw);
-            }
+        $raw = $request->input('roles', []);
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : explode(',', $raw);
         }
 
-        if (empty($roles) && $request->filled('role')) {
-            $rawRole = $request->input('role');
-            if (is_string($rawRole)) {
-                $roles = explode(',', $rawRole);
-            } elseif (is_array($rawRole)) {
-                $roles = $rawRole;
-            }
+        if (!is_array($raw)) {
+            return [];
         }
 
-        return array_values(array_unique(array_filter(array_map('trim', $roles))));
+        return array_values(array_unique(array_filter(array_map('trim', $raw))));
     }
 
     /**
@@ -235,9 +223,8 @@ class EventController extends Controller
             'end_date'    => 'nullable|date|after_or_equal:start_date',
             'color'       => 'nullable|string|max:20',
             'description' => 'required|string',
-            'roles'       => 'required_without:role|array|min:1',
+            'roles'       => 'required|array|min:1',
             'roles.*'     => 'string|max:100',
-            'role'        => 'required_without:roles|string',
             'location'    => 'required|string',
             'url'         => 'nullable|string',
         ]);
@@ -257,9 +244,8 @@ class EventController extends Controller
             ], 422);
         }
 
-        $eventData = $request->except(['roles', 'role']);
+        $eventData = $request->except(['roles']);
         $eventData['roles'] = $rolesArray;
-        $eventData['role']  = implode(', ', $rolesArray);
 
         $user = auth()->user();
         if ($user) {
@@ -370,7 +356,6 @@ class EventController extends Controller
             'description' => 'sometimes|string',
             'roles'       => 'sometimes|array|min:1',
             'roles.*'     => 'string|max:100',
-            'role'        => 'sometimes|string',
             'location'    => 'sometimes|string',
             'url'         => 'sometimes|nullable|string',
         ]);
@@ -382,12 +367,11 @@ class EventController extends Controller
             ], 422);
         }
 
-        $eventData = $request->except(['roles', 'role']);
-        if ($request->has('roles') || $request->has('role')) {
+        $eventData = $request->except(['roles']);
+        if ($request->has('roles')) {
             $rolesArray = $this->normalizeRolesInput($request);
             if (!empty($rolesArray)) {
                 $eventData['roles'] = $rolesArray;
-                $eventData['role']  = implode(', ', $rolesArray);
             }
         }
 
