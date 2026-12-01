@@ -12160,6 +12160,64 @@
                 ]
             }
         },
+        "/api/general-settings/pdf-logo": {
+            "post": {
+                "tags": [
+                    "Settings"
+                ],
+                "summary": "Upload the school logo for PDF documents",
+                "description": "Handles uploading and saving the PDF logo image.",
+                "operationId": "uploadSchoolPdfLogo",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "pdf_logo"
+                                ],
+                                "properties": {
+                                    "pdf_logo": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful upload",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "pdf_logo_url": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/generated-certificates": {
             "get": {
                 "tags": [

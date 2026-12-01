@@ -30,6 +30,7 @@ class GeneralSetting extends Model
     protected $fillable = [
         'logo',
         'favicon',
+        'pdf_logo',
         'school_name',
         'site_title',
         'address',
@@ -75,24 +76,20 @@ class GeneralSetting extends Model
 
     public function getLogoAttribute($value)
     {
-        if (!$value) {
-            return null;
-        }
-        if (str_contains($value, 'storage/uploads/')) {
-            $value = str_replace('storage/uploads/', 'uploads/', $value);
-        }
-        if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
-            return $value;
-        }
-        
-        $path = ltrim($value, '/');
-        if (str_starts_with($path, 'uploads/') && !str_starts_with($path, 'public/')) {
-            $path = 'public/' . $path;
-        }
-        return url($path);
+        return $this->formatAssetUrl($value);
     }
 
     public function getFaviconAttribute($value)
+    {
+        return $this->formatAssetUrl($value);
+    }
+
+    public function getPdfLogoAttribute($value)
+    {
+        return $this->formatAssetUrl($value);
+    }
+
+    private function formatAssetUrl(?string $value): ?string
     {
         if (!$value) {
             return null;

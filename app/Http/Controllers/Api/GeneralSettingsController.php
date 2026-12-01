@@ -318,4 +318,83 @@ class GeneralSettingsController extends Controller
             'message' => 'No file uploaded'
         ], 400);
     }
+
+    /**
+     * @OA\Post(
+     *      path="/api/general-settings/pdf-logo",
+     *      operationId="uploadSchoolPdfLogo",
+     *      tags={"Settings"},
+     *      summary="Upload the school logo for PDF documents",
+     *      description="Handles uploading and saving the PDF logo image.",
+     *      security={{"sanctum":{}}},
+     *      @OA\RequestBody(
+     *          required=true,
+     *          @OA\MediaType(
+     *              mediaType="multipart/form-data",
+     *              @OA\Schema(
+     *                  required={"pdf_logo"},
+     *                  @OA\Property(property="pdf_logo", type="string", format="binary")
+     *              )
+     *          )
+     *      ),
+     *      @OA\Response(
+     *          response=200,
+     *          description="Successful upload",
+     *          @OA\JsonContent(
+     *              @OA\Property(property="success", type="boolean", example=true),
+     *              @OA\Property(property="pdf_logo_url", type="string"),
+     *              @OA\Property(property="data", type="object")
+     *          )
+     *      )
+     * )
+     */
+    public function uploadPdfLogo(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'pdf_logo' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $settings = GeneralSetting::first();
+        if (!$settings) {
+            $settings = GeneralSetting::create([
+                'school_name' => 'My School',
+                'site_title' => 'School ERP',
+            ]);
+        }
+
+        if ($request->hasFile('pdf_logo')) {
+            if ($settings->getRawOriginal('pdf_logo')) {
+                $oldPath = public_path(ltrim(parse_url($settings->getRawOriginal('pdf_logo'), PHP_URL_PATH), '/'));
+                if (file_exists($oldPath)) {
+                    @unlink($oldPath);
+                }
+            }
+
+            $file = $request->file('pdf_logo');
+            $filename = time() . '_pdf_' . uniqid() . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('uploads/settings'), $filename);
+
+            $urlPath = '/uploads/settings/' . $filename;
+            $settings->pdf_logo = $urlPath;
+            $settings->save();
+
+            return response()->json([
+                'success' => true,
+                'pdf_logo_url' => url($urlPath),
+                'data' => $settings
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'No file uploaded'
+        ], 400);
+    }
 }
