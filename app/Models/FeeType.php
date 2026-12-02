@@ -14,17 +14,12 @@ class FeeType extends Model
         'fee_group_id',
         'name',
         'code',
-        'amount',
         'description',
         'billing_cycle',
         'school_id',
         'academic_year_id',
         'created_by',
         'updated_by',
-    ];
-
-    protected $casts = [
-        'amount' => 'decimal:2',
     ];
 
     public function feeGroup()
@@ -35,6 +30,11 @@ class FeeType extends Model
     public function academicYear()
     {
         return $this->belongsTo(AcademicYear::class, 'academic_year_id');
+    }
+
+    public function classAmounts()
+    {
+        return $this->hasMany(FeeTypeClassAmount::class, 'fee_type_id');
     }
 
     public function structureItems()

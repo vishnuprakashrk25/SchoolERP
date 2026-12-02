@@ -331,6 +331,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('lesson-plans', LessonPlanController::class);
     //fee & finance management
     Route::apiResource('fee-groups', FeeGroupController::class);
+    Route::get('fee-types/form-data', [FeeTypeController::class, 'formData']);
     Route::apiResource('fee-types', FeeTypeController::class);
     Route::apiResource('fee-structures', FeeStructureController::class);
 
