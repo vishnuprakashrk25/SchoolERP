@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\IdCardTemplate;
+use App\Models\GeneralSetting;
 use App\Models\Student;
 use App\Models\Staff;
 use Illuminate\Http\Request;
@@ -439,39 +440,54 @@ class IdCardController extends Controller
             ['key' => 'enable_qr_code', 'frontend_key' => 'qrCode', 'label' => 'QR Code / Verification', 'default' => false],
         ];
 
-        $sampleStudents = Student::take(5)->get()->map(function ($s) {
-            return [
-                'id'           => $s->id,
-                'name'         => $s->full_name ?? ($s->first_name . ' ' . $s->last_name),
-                'role'         => 'Student',
-                'label'        => ($s->full_name ?? $s->first_name) . ' (Student)',
-                'admission_no' => $s->admission_no ?? 'ADM-101',
-                'id_no'        => $s->admission_no ?? '8584559536',
-                'phone'        => $s->mobile ?? '9797400794',
-                'dob'          => $s->dob ? date('d-m-Y', strtotime($s->dob)) : '14-06-2009',
-                'father_name'  => $s->father_name ?? 'AKHLAQ AHMED',
-                'class'        => $s->class ? $s->class->name : 'Class 10',
-                'photo'        => $s->photo ? url('storage/' . $s->photo) : null,
-            ];
-        });
+        $school = GeneralSetting::cached();
 
-        if ($sampleStudents->isEmpty()) {
-            $sampleStudents = collect([
-                [
-                    'id'           => 1,
-                    'name'         => 'AFTAB AHMED',
+        $students = Student::with(['class:id,name', 'section:id,name'])
+            ->latest('id')
+            ->take(20)
+            ->get()
+            ->map(function ($s) {
+                $classSection = trim(
+                    ($s->class?->name ?? '') . ($s->section ? ' - ' . $s->section->name : ''),
+                    ' -'
+                );
+                $fullName = $s->full_name ?: trim(($s->first_name ?? '') . ' ' . ($s->last_name ?? ''));
+                return [
+                    'id'           => $s->id,
+                    'name'         => $fullName,
                     'role'         => 'Student',
-                    'label'        => 'AFTAB AHMED (Student)',
-                    'admission_no' => 'ADM-2026-001',
-                    'id_no'        => '8584559536',
-                    'phone'        => '9797400794',
-                    'dob'          => '14-06-2009',
-                    'father_name'  => 'AKHLAQ AHMED',
-                    'class'        => 'Class 10 - Section A',
-                    'photo'        => null,
-                ]
-            ]);
-        }
+                    'label'        => $fullName . ' (Student)',
+                    'admission_no' => $s->admission_no,
+                    'id_no'        => $s->admission_no,
+                    'phone'        => $s->mobile,
+                    'dob'          => $s->dob ? date('d-m-Y', strtotime($s->dob)) : null,
+                    'father_name'  => $s->father_name,
+                    'mother_name'  => $s->mother_name,
+                    'blood_group'  => $s->blood_group ?? null,
+                    'address'      => $s->current_address ?? $s->permanent_address ?? null,
+                    'class'        => $classSection ?: null,
+                    'photo'        => $s->photo ? url('storage/' . $s->photo) : null,
+                ];
+            });
+
+        $staffList = Staff::latest('id')
+            ->take(20)
+            ->get()
+            ->map(function ($st) {
+                return [
+                    'id'          => $st->id,
+                    'name'        => $st->full_name,
+                    'role'        => $st->role ?: 'Staff',
+                    'label'       => $st->full_name . ' (' . ($st->role ?: 'Staff') . ')',
+                    'id_no'       => $st->staff_code,
+                    'phone'       => $st->phone,
+                    'email'       => $st->email,
+                    'designation' => $st->designation,
+                    'dob'         => $st->dob ? date('d-m-Y', strtotime($st->dob)) : null,
+                    'address'     => $st->current_address ?? $st->permanent_address ?? null,
+                    'photo'       => $st->photo ? url('storage/' . $st->photo) : null,
+                ];
+            });
 
         return response()->json([
             'success' => true,
@@ -482,7 +498,16 @@ class IdCardController extends Controller
                 'radius_presets'   => $radiusPresets,
                 'theme_palettes'   => $themePalettes,
                 'available_fields' => $availableFields,
-                'sample_users'     => $sampleStudents,
+                'school'           => [
+                    'name'    => $school?->school_name,
+                    'address' => $school?->address,
+                    'phone'   => $school?->phone,
+                    'email'   => $school?->email,
+                    'logo'    => $school?->logo,
+                ],
+                'students'         => $students,
+                'staff'            => $staffList,
+                'sample_users'     => $students->concat($staffList)->values(),
             ],
             'message' => 'ID card form designer data retrieved successfully'
         ]);
@@ -692,40 +717,65 @@ class IdCardController extends Controller
             ], 404);
         }
 
-        $role = $request->get('role', $template->role ?: 'Student');
-        $userData = [
-            'name'         => 'AFTAB AHMED',
-            'role'         => $role,
-            'parentage'    => 'AKHLAQ AHMED',
-            'phone_number' => '9797400794',
-            'id_no'        => '8584559536',
-            'dob'          => '14-06-2009',
-            'class'        => 'Class 10 - Section A',
-            'blood_group'  => 'O+',
-            'address'      => 'School Campus Lane, New Delhi',
-            'photo'        => null,
-            'school_name'  => 'RAZA UL ULOOM ISLAMIA HIGHER SECONDARY SCHOOL',
-            'school_addr'  => 'Main Panchpat Road, Kangan Pin: 191201 Phone: 7006437293',
+        $role   = $request->get('role', $template->role ?: 'Student');
+        $userId = $request->get('user_id');
+        $school = GeneralSetting::cached();
+
+        $schoolData = [
+            'name'    => $school?->school_name,
+            'address' => $school?->address,
+            'phone'   => $school?->phone,
+            'email'   => $school?->email,
+            'logo'    => $school?->logo,
         ];
 
-        if ($role === 'Student' && $request->filled('user_id')) {
-            $student = Student::find($request->user_id);
+        $userData = null;
+
+        if (strcasecmp($role, 'Student') === 0) {
+            $student = $userId
+                ? Student::with(['class:id,name', 'section:id,name'])->find($userId)
+                : Student::with(['class:id,name', 'section:id,name'])->latest('id')->first();
+
             if ($student) {
-                $userData['name'] = $student->full_name ?? ($student->first_name . ' ' . $student->last_name);
-                $userData['parentage'] = $student->father_name ?: $userData['parentage'];
-                $userData['phone_number'] = $student->mobile ?: $userData['phone_number'];
-                $userData['id_no'] = $student->admission_no ?: $userData['id_no'];
-                $userData['dob'] = $student->dob ? date('d-m-Y', strtotime($student->dob)) : $userData['dob'];
-                $userData['class'] = $student->class ? $student->class->name : $userData['class'];
-                $userData['photo'] = $student->photo ? url('storage/' . $student->photo) : null;
+                $classSection = trim(
+                    ($student->class?->name ?? '') . ($student->section ? ' - ' . $student->section->name : ''),
+                    ' -'
+                );
+                $userData = [
+                    'id'           => $student->id,
+                    'name'         => $student->full_name ?: trim(($student->first_name ?? '') . ' ' . ($student->last_name ?? '')),
+                    'role'         => 'Student',
+                    'admission_no' => $student->admission_no,
+                    'parentage'    => $student->father_name,
+                    'father_name'  => $student->father_name,
+                    'mother_name'  => $student->mother_name,
+                    'phone_number' => $student->mobile,
+                    'id_no'        => $student->admission_no,
+                    'dob'          => $student->dob ? date('d-m-Y', strtotime($student->dob)) : null,
+                    'class'        => $classSection ?: null,
+                    'blood_group'  => $student->blood_group ?? null,
+                    'address'      => $student->current_address ?? $student->permanent_address ?? null,
+                    'photo'        => $student->photo ? url('storage/' . $student->photo) : null,
+                ];
             }
-        } elseif (in_array($role, ['Staff', 'Teacher', 'Employee'], true) && $request->filled('user_id')) {
-            $staff = Staff::find($request->user_id);
+        } elseif (in_array(ucfirst(strtolower($role)), ['Staff', 'Teacher', 'Employee'], true)) {
+            $staff = $userId
+                ? Staff::find($userId)
+                : Staff::latest('id')->first();
+
             if ($staff) {
-                $userData['name'] = $staff->full_name;
-                $userData['phone_number'] = $staff->phone ?: $userData['phone_number'];
-                $userData['id_no'] = $staff->staff_code ?: $userData['id_no'];
-                $userData['photo'] = $staff->photo ? url('storage/' . $staff->photo) : null;
+                $userData = [
+                    'id'           => $staff->id,
+                    'name'         => $staff->full_name,
+                    'role'         => $staff->role ?: $role,
+                    'designation'  => $staff->designation,
+                    'phone_number' => $staff->phone,
+                    'email'        => $staff->email,
+                    'id_no'        => $staff->staff_code,
+                    'dob'          => $staff->dob ? date('d-m-Y', strtotime($staff->dob)) : null,
+                    'address'      => $staff->current_address ?? $staff->permanent_address ?? null,
+                    'photo'        => $staff->photo ? url('storage/' . $staff->photo) : null,
+                ];
             }
         }
 
@@ -733,6 +783,7 @@ class IdCardController extends Controller
             'success' => true,
             'data'    => [
                 'template' => $template,
+                'school'   => $schoolData,
                 'user'     => $userData,
             ],
             'message' => 'ID card preview data generated successfully'

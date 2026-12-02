@@ -102,7 +102,8 @@ class IdCardApiTest extends TestCase
             'success',
             'data' => [
                 'template',
-                'user' => ['name', 'role', 'phone_number', 'school_name']
+                'school' => ['name', 'address', 'phone', 'email', 'logo'],
+                'user'
             ]
         ]);
 
