@@ -41,12 +41,9 @@ class IdCardApiTest extends TestCase
             'success',
             'data' => [
                 'roles',
-                'layouts',
-                'standard_sizes',
-                'radius_presets',
-                'theme_palettes',
-                'available_fields',
-                'sample_users'
+                'school' => ['name', 'address', 'phone', 'email', 'logo'],
+                'students',
+                'staff',
             ]
         ]);
     }

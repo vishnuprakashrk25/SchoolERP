@@ -7,6 +7,7 @@ use App\Models\IdCardTemplate;
 use App\Models\GeneralSetting;
 use App\Models\Student;
 use App\Models\Staff;
+use Spatie\Permission\Models\Role;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -344,102 +345,15 @@ class IdCardController extends Controller
     /**
      * @OA\Get(
      *     path="/api/id-cards/form-data",
-     *     summary="Get designer presets, standard dimensions, themes, and field configs",
+     *     summary="Get dynamic database data (roles, school, students, staff) for the ID card designer",
      *     tags={"ID Card Management"},
      *     security={{"sanctum":{}}},
-     *     @OA\Response(response=200, description="Form dropdown and designer data")
+     *     @OA\Response(response=200, description="Dynamic ID card designer data")
      * )
      */
     public function formData()
     {
-        $roles = ['Student', 'Staff', 'Teacher', 'Employee', 'Visitor'];
-        $layouts = ['Portrait', 'Landscape'];
-
-        $standardSizes = [
-            [
-                'label'       => 'CR-80 Portrait (54×85.6)',
-                'layout'      => 'Portrait',
-                'width'       => 54.00,
-                'height'      => 85.60,
-                'description' => 'Standard credit card size in portrait'
-            ],
-            [
-                'label'       => 'CR-80 Landscape (85.6×54)',
-                'layout'      => 'Landscape',
-                'width'       => 85.60,
-                'height'      => 54.00,
-                'description' => 'Standard credit card size in landscape'
-            ],
-            [
-                'label'       => 'Standard (57×89)',
-                'layout'      => 'Portrait',
-                'width'       => 57.00,
-                'height'      => 89.00,
-                'description' => 'Classic laminated school badge size'
-            ],
-        ];
-
-        $radiusPresets = [
-            ['label' => 'Square (0px)', 'mode' => 'square', 'tl' => 0, 'tr' => 0, 'br' => 0, 'bl' => 0],
-            ['label' => 'Round (50%)', 'mode' => 'round', 'tl' => 50, 'tr' => 50, 'br' => 50, 'bl' => 50],
-            ['label' => 'Rounded (12px)', 'mode' => 'custom', 'tl' => 12, 'tr' => 12, 'br' => 12, 'bl' => 12],
-            ['label' => 'Leaf (50%/0%)', 'mode' => 'custom', 'tl' => 50, 'tr' => 0, 'br' => 50, 'bl' => 0],
-            ['label' => 'Teardrop', 'mode' => 'custom', 'tl' => 50, 'tr' => 50, 'br' => 0, 'bl' => 50],
-        ];
-
-        $themePalettes = [
-            [
-                'name'            => 'Classic Navy',
-                'cardholder_name' => '#12255d',
-                'field_labels'    => '#2b3658',
-                'field_values'    => '#1f2937',
-                'school_name'     => '#ffffff',
-            ],
-            [
-                'name'            => 'Royal Purple',
-                'cardholder_name' => '#4338ca',
-                'field_labels'    => '#605dec',
-                'field_values'    => '#1e1b4b',
-                'school_name'     => '#ffffff',
-            ],
-            [
-                'name'            => 'Emerald Green',
-                'cardholder_name' => '#065f46',
-                'field_labels'    => '#047857',
-                'field_values'    => '#064e3b',
-                'school_name'     => '#ffffff',
-            ],
-            [
-                'name'            => 'Dark Charcoal',
-                'cardholder_name' => '#111827',
-                'field_labels'    => '#374151',
-                'field_values'    => '#1f2937',
-                'school_name'     => '#ffffff',
-            ],
-            [
-                'name'            => 'Crimson Maroon',
-                'cardholder_name' => '#831843',
-                'field_labels'    => '#9d174d',
-                'field_values'    => '#500724',
-                'school_name'     => '#ffffff',
-            ],
-        ];
-
-        $availableFields = [
-            ['key' => 'enable_signature', 'frontend_key' => 'signature', 'label' => 'Signature', 'default' => true],
-            ['key' => 'enable_admission_no', 'frontend_key' => 'admissionNo', 'label' => 'Admission No', 'default' => false],
-            ['key' => 'enable_name', 'frontend_key' => 'name', 'label' => 'Name', 'default' => true],
-            ['key' => 'enable_class', 'frontend_key' => 'class', 'label' => 'Class', 'default' => false],
-            ['key' => 'enable_father_name', 'frontend_key' => 'fatherName', 'label' => 'Father Name', 'default' => true],
-            ['key' => 'enable_mother_name', 'frontend_key' => 'motherName', 'label' => 'Mother Name', 'default' => false],
-            ['key' => 'enable_address', 'frontend_key' => 'address', 'label' => 'Address', 'default' => false],
-            ['key' => 'enable_dob', 'frontend_key' => 'dob', 'label' => 'Date of Birth', 'default' => true],
-            ['key' => 'enable_blood_group', 'frontend_key' => 'bloodGroup', 'label' => 'Blood group', 'default' => false],
-            ['key' => 'enable_phone_number', 'frontend_key' => 'phone', 'label' => 'Phone number', 'default' => true],
-            ['key' => 'enable_id_no', 'frontend_key' => 'idNo', 'label' => 'ID. No', 'default' => true],
-            ['key' => 'enable_qr_code', 'frontend_key' => 'qrCode', 'label' => 'QR Code / Verification', 'default' => false],
-        ];
-
+        $roles = Role::orderBy('name')->get(['id', 'name']);
         $school = GeneralSetting::cached();
 
         $students = Student::with(['class:id,name', 'section:id,name'])
@@ -492,22 +406,16 @@ class IdCardController extends Controller
         return response()->json([
             'success' => true,
             'data'    => [
-                'roles'            => $roles,
-                'layouts'          => $layouts,
-                'standard_sizes'   => $standardSizes,
-                'radius_presets'   => $radiusPresets,
-                'theme_palettes'   => $themePalettes,
-                'available_fields' => $availableFields,
-                'school'           => [
+                'roles'    => $roles,
+                'school'   => [
                     'name'    => $school?->school_name,
                     'address' => $school?->address,
                     'phone'   => $school?->phone,
                     'email'   => $school?->email,
                     'logo'    => $school?->logo,
                 ],
-                'students'         => $students,
-                'staff'            => $staffList,
-                'sample_users'     => $students->concat($staffList)->values(),
+                'students' => $students,
+                'staff'    => $staffList,
             ],
             'message' => 'ID card form designer data retrieved successfully'
         ]);

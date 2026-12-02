@@ -13781,11 +13781,11 @@
                 "tags": [
                     "ID Card Management"
                 ],
-                "summary": "Get designer presets, standard dimensions, themes, and field configs",
+                "summary": "Get dynamic database data (roles, school, students, staff) for the ID card designer",
                 "operationId": "bb429c491ea79b30205c37e8519c2545",
                 "responses": {
                     "200": {
-                        "description": "Form dropdown and designer data"
+                        "description": "Dynamic ID card designer data"
                     }
                 },
                 "security": [
