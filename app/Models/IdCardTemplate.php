@@ -54,8 +54,10 @@ class IdCardTemplate extends Model
         'enable_phone_number',
         'enable_id_no',
         'enable_qr_code',
+        'enable_signature',
         'slot_punch',
         'field_positions',
+        'element_colors',
         'back_side_content',
         'status',
     ];
@@ -87,9 +89,11 @@ class IdCardTemplate extends Model
         'enable_phone_number'        => 'boolean',
         'enable_id_no'               => 'boolean',
         'enable_qr_code'             => 'boolean',
+        'enable_signature'           => 'boolean',
         'slot_punch'                 => 'boolean',
         'status'                     => 'boolean',
         'field_positions'            => 'array',
+        'element_colors'             => 'array',
         'back_side_content'          => 'array',
     ];
 
@@ -98,6 +102,7 @@ class IdCardTemplate extends Model
         'background_image_url',
         'logo_url',
         'signature_url',
+        'designer_config',
     ];
 
     /**
@@ -157,5 +162,61 @@ class IdCardTemplate extends Model
             return $this->signature;
         }
         return url('storage/' . ltrim($this->signature, '/'));
+    }
+
+    /**
+     * Format template into the exact IDCardConfig shape expected by the React designer.
+     */
+    public function getDesignerConfigAttribute(): array
+    {
+        return [
+            'id'              => $this->id,
+            'title'           => $this->title ?: $this->name,
+            'layout'          => strtolower($this->layout ?: 'portrait'),
+            'bgImage'         => $this->background_image_url,
+            'applicableUser'  => $this->applicable_user ?: ($this->role ?: 'Student'),
+            'pageWidth'       => (float) ($this->page_layout_width ?: 57),
+            'pageHeight'      => (float) ($this->page_layout_height ?: 89),
+            'photoStyle'      => $this->photo_radius_mode ?: 'round',
+            'photoRadius'     => [
+                'topLeft'     => (int) ($this->photo_radius_top_left ?? 50),
+                'topRight'    => (int) ($this->photo_radius_top_right ?? 50),
+                'bottomRight' => (int) ($this->photo_radius_bottom_right ?? 50),
+                'bottomLeft'  => (int) ($this->photo_radius_bottom_left ?? 50),
+                'isLinked'    => (bool) ($this->photo_radius_linked ?? true),
+            ],
+            'userPhotoWidth'  => (float) ($this->photo_width ?: 21),
+            'userPhotoHeight' => (float) ($this->photo_height ?: 21),
+            'elementPositions'=> $this->field_positions ?? new \stdClass(),
+            'elementColors'   => $this->element_colors ?? new \stdClass(),
+            'textColors'      => [
+                'primaryText'     => $this->color_cardholder_name ?: '#12255d',
+                'labelColor'      => $this->color_field_labels ?: '#2b3658',
+                'valueColor'      => $this->color_field_values ?: '#1f2937',
+                'headerTextColor' => $this->color_school_name ?: '#ffffff',
+            ],
+            'spacing'         => [
+                'top'    => (float) ($this->spacing_top ?? 2.5),
+                'bottom' => (float) ($this->spacing_bottom ?? 2.5),
+                'left'   => (float) ($this->spacing_left ?? 3),
+                'right'  => (float) ($this->spacing_right ?? 3),
+            ],
+            'signature'       => $this->signature_url,
+            'logo'            => $this->logo_url,
+            'fields'          => [
+                'signature'   => (bool) ($this->enable_signature ?? true),
+                'admissionNo' => (bool) $this->enable_admission_no,
+                'name'        => (bool) ($this->enable_name ?? true),
+                'class'       => (bool) $this->enable_class,
+                'fatherName'  => (bool) ($this->enable_father_name ?? true),
+                'motherName'  => (bool) $this->enable_mother_name,
+                'address'     => (bool) $this->enable_address,
+                'dob'         => (bool) ($this->enable_dob ?? true),
+                'bloodGroup'  => (bool) $this->enable_blood_group,
+                'phone'       => (bool) ($this->enable_phone_number ?? true),
+                'idNo'        => (bool) ($this->enable_id_no ?? true),
+                'qrCode'      => (bool) $this->enable_qr_code,
+            ],
+        ];
     }
 }

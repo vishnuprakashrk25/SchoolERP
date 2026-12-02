@@ -13586,6 +13586,8 @@
                             "enum": [
                                 "Student",
                                 "Staff",
+                                "Teacher",
+                                "Employee",
                                 "Visitor"
                             ]
                         }
@@ -13627,12 +13629,12 @@
                 "tags": [
                     "ID Card Management"
                 ],
-                "summary": "Create new ID card template with branding and draggable field positions",
+                "summary": "Create new ID card template (supports full React IDCardConfig JSON or multipart/form-data)",
                 "operationId": "807ae424211ce68803fcfed10069c7b2",
                 "requestBody": {
                     "required": true,
                     "content": {
-                        "multipart/form-data": {
+                        "application/json": {
                             "schema": {
                                 "required": [
                                     "title"
@@ -13642,33 +13644,119 @@
                                         "type": "string",
                                         "example": "Student ID Card"
                                     },
-                                    "role": {
-                                        "type": "string",
-                                        "example": "Student"
-                                    },
                                     "layout": {
                                         "type": "string",
-                                        "example": "Portrait"
+                                        "enum": [
+                                            "portrait",
+                                            "landscape"
+                                        ],
+                                        "example": "portrait"
                                     },
-                                    "page_layout_width": {
+                                    "applicableUser": {
+                                        "type": "string",
+                                        "enum": [
+                                            "Student",
+                                            "Staff",
+                                            "Teacher",
+                                            "Employee",
+                                            "Visitor"
+                                        ],
+                                        "example": "Student"
+                                    },
+                                    "pageWidth": {
                                         "type": "number",
                                         "example": 57
                                     },
-                                    "page_layout_height": {
+                                    "pageHeight": {
                                         "type": "number",
                                         "example": 89
                                     },
-                                    "background_image": {
+                                    "photoStyle": {
                                         "type": "string",
-                                        "format": "binary"
+                                        "enum": [
+                                            "round",
+                                            "square",
+                                            "custom"
+                                        ],
+                                        "example": "round"
                                     },
-                                    "logo": {
+                                    "photoRadius": {
+                                        "type": "object",
+                                        "example": {
+                                            "topLeft": 50,
+                                            "topRight": 50,
+                                            "bottomRight": 50,
+                                            "bottomLeft": 50,
+                                            "isLinked": true
+                                        }
+                                    },
+                                    "userPhotoWidth": {
+                                        "type": "number",
+                                        "example": 21
+                                    },
+                                    "userPhotoHeight": {
+                                        "type": "number",
+                                        "example": 21
+                                    },
+                                    "elementPositions": {
+                                        "type": "object",
+                                        "example": {
+                                            "photo": {
+                                                "x": 0,
+                                                "y": 0
+                                            }
+                                        }
+                                    },
+                                    "elementColors": {
+                                        "type": "object",
+                                        "example": {
+                                            "name": "#12255d"
+                                        }
+                                    },
+                                    "textColors": {
+                                        "type": "object",
+                                        "example": {
+                                            "primaryText": "#12255d",
+                                            "labelColor": "#2b3658",
+                                            "valueColor": "#1f2937",
+                                            "headerTextColor": "#ffffff"
+                                        }
+                                    },
+                                    "spacing": {
+                                        "type": "object",
+                                        "example": {
+                                            "top": 2.5,
+                                            "bottom": 2.5,
+                                            "left": 3,
+                                            "right": 3
+                                        }
+                                    },
+                                    "bgImage": {
+                                        "description": "Base64 data URL or file upload",
                                         "type": "string",
-                                        "format": "binary"
+                                        "nullable": true
                                     },
                                     "signature": {
+                                        "description": "Base64 data URL or file upload",
                                         "type": "string",
-                                        "format": "binary"
+                                        "nullable": true
+                                    },
+                                    "fields": {
+                                        "type": "object",
+                                        "example": {
+                                            "signature": true,
+                                            "admissionNo": false,
+                                            "name": true,
+                                            "class": false,
+                                            "fatherName": true,
+                                            "motherName": false,
+                                            "address": false,
+                                            "dob": true,
+                                            "bloodGroup": false,
+                                            "phone": true,
+                                            "idNo": true,
+                                            "qrCode": false
+                                        }
                                     }
                                 },
                                 "type": "object"
@@ -13712,7 +13800,7 @@
                 "tags": [
                     "ID Card Management"
                 ],
-                "summary": "Get details of a single ID card template",
+                "summary": "Get details of a single ID card template (includes designer_config)",
                 "operationId": "039530441d11c2dbc7155325a085369f",
                 "parameters": [
                     {
@@ -13739,7 +13827,7 @@
                 "tags": [
                     "ID Card Management"
                 ],
-                "summary": "Update ID card template (POST supports multipart uploads)",
+                "summary": "Update ID card template (supports full React IDCardConfig JSON or multipart uploads)",
                 "operationId": "8a3d1a804289998cacec7e2a9c4d7afa",
                 "parameters": [
                     {

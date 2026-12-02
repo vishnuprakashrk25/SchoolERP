@@ -118,4 +118,75 @@ class IdCardApiTest extends TestCase
         $delRes = $this->authenticate()->deleteJson("/api/id-cards/{$id}");
         $delRes->assertStatus(200);
     }
+
+    public function test_can_save_and_load_exact_react_designer_config_payload()
+    {
+        $reactPayload = [
+            'title'           => 'Teacher Interactive Badge',
+            'layout'          => 'portrait',
+            'applicableUser'  => 'Teacher',
+            'pageWidth'       => 54,
+            'pageHeight'      => 85.6,
+            'photoStyle'      => 'custom',
+            'photoRadius'     => [
+                'topLeft'     => 50,
+                'topRight'    => 0,
+                'bottomRight' => 50,
+                'bottomLeft'  => 0,
+                'isLinked'    => false,
+            ],
+            'userPhotoWidth'  => 22,
+            'userPhotoHeight' => 24,
+            'elementPositions'=> [
+                'photo' => ['x' => 4, 'y' => -2],
+                'name'  => ['x' => 0, 'y' => 6],
+            ],
+            'elementColors'   => [
+                'name'  => '#065f46',
+                'phone' => '#111827',
+            ],
+            'textColors'      => [
+                'primaryText'     => '#4338ca',
+                'labelColor'      => '#605dec',
+                'valueColor'      => '#1e1b4b',
+                'headerTextColor' => '#ffffff',
+            ],
+            'spacing'         => [
+                'top'    => 3,
+                'bottom' => 3,
+                'left'   => 3.5,
+                'right'  => 3.5,
+            ],
+            'fields'          => [
+                'signature'   => false,
+                'admissionNo' => true,
+                'name'        => true,
+                'class'       => false,
+                'fatherName'  => false,
+                'motherName'  => false,
+                'address'     => true,
+                'dob'         => true,
+                'bloodGroup'  => true,
+                'phone'       => true,
+                'idNo'        => true,
+                'qrCode'      => true,
+            ],
+        ];
+
+        $res = $this->authenticate()->postJson('/api/id-cards', $reactPayload);
+        $res->assertStatus(201);
+
+        $designer = $res->json('data.designer_config');
+        $this->assertEquals('Teacher Interactive Badge', $designer['title']);
+        $this->assertEquals('portrait', $designer['layout']);
+        $this->assertEquals('Teacher', $designer['applicableUser']);
+        $this->assertEquals(50, $designer['photoRadius']['topLeft']);
+        $this->assertFalse($designer['photoRadius']['isLinked']);
+        $this->assertEquals('#065f46', $designer['elementColors']['name']);
+        $this->assertFalse($designer['fields']['signature']);
+        $this->assertTrue($designer['fields']['qrCode']);
+
+        // Cleanup
+        $this->authenticate()->deleteJson('/api/id-cards/' . $res->json('data.id'))->assertStatus(200);
+    }
 }
