@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -13,15 +14,31 @@ return new class extends Migration
      */
     public function up(): void
     {
+        $driver = DB::getDriverName();
+
+        // Rename complaint_by → name (compatible with all MySQL & MariaDB versions)
+        if (Schema::hasColumn('complaints', 'complaint_by') && !Schema::hasColumn('complaints', 'name')) {
+            if (in_array($driver, ['mysql', 'mariadb'], true)) {
+                DB::statement('ALTER TABLE `complaints` CHANGE `complaint_by` `name` VARCHAR(255) NOT NULL');
+            } else {
+                Schema::table('complaints', function (Blueprint $table) {
+                    $table->renameColumn('complaint_by', 'name');
+                });
+            }
+        }
+
+        // Rename description → message (compatible with all MySQL & MariaDB versions)
+        if (Schema::hasColumn('complaints', 'description') && !Schema::hasColumn('complaints', 'message')) {
+            if (in_array($driver, ['mysql', 'mariadb'], true)) {
+                DB::statement('ALTER TABLE `complaints` CHANGE `description` `message` TEXT NOT NULL');
+            } else {
+                Schema::table('complaints', function (Blueprint $table) {
+                    $table->renameColumn('description', 'message');
+                });
+            }
+        }
+
         Schema::table('complaints', function (Blueprint $table) {
-            // Rename complaint_by → name (if old column exists)
-            if (Schema::hasColumn('complaints', 'complaint_by') && !Schema::hasColumn('complaints', 'name')) {
-                $table->renameColumn('complaint_by', 'name');
-            }
-            // Rename description → message (if old column exists)
-            if (Schema::hasColumn('complaints', 'description') && !Schema::hasColumn('complaints', 'message')) {
-                $table->renameColumn('description', 'message');
-            }
             // Add new columns if missing
             if (!Schema::hasColumn('complaints', 'email')) {
                 $table->string('email')->nullable();
@@ -51,13 +68,29 @@ return new class extends Migration
      */
     public function down(): void
     {
+        $driver = DB::getDriverName();
+
+        if (Schema::hasColumn('complaints', 'name') && !Schema::hasColumn('complaints', 'complaint_by')) {
+            if (in_array($driver, ['mysql', 'mariadb'], true)) {
+                DB::statement('ALTER TABLE `complaints` CHANGE `name` `complaint_by` VARCHAR(255) NOT NULL');
+            } else {
+                Schema::table('complaints', function (Blueprint $table) {
+                    $table->renameColumn('name', 'complaint_by');
+                });
+            }
+        }
+
+        if (Schema::hasColumn('complaints', 'message') && !Schema::hasColumn('complaints', 'description')) {
+            if (in_array($driver, ['mysql', 'mariadb'], true)) {
+                DB::statement('ALTER TABLE `complaints` CHANGE `message` `description` TEXT NOT NULL');
+            } else {
+                Schema::table('complaints', function (Blueprint $table) {
+                    $table->renameColumn('message', 'description');
+                });
+            }
+        }
+
         Schema::table('complaints', function (Blueprint $table) {
-            if (Schema::hasColumn('complaints', 'name') && !Schema::hasColumn('complaints', 'complaint_by')) {
-                $table->renameColumn('name', 'complaint_by');
-            }
-            if (Schema::hasColumn('complaints', 'message') && !Schema::hasColumn('complaints', 'description')) {
-                $table->renameColumn('message', 'description');
-            }
             if (Schema::hasColumn('complaints', 'email')) {
                 $table->dropColumn('email');
             }
@@ -76,4 +109,3 @@ return new class extends Migration
         });
     }
 };
-
