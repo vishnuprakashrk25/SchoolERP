@@ -513,17 +513,14 @@ class Student extends Model
             $parent->guardian_email,
         ], fn($v) => !empty($v) && trim((string)$v) !== '' && str_contains((string)$v, '@'))));
 
-        $fatherName = trim((string)($parent->father_name ?? ''));
-        $motherName = trim((string)($parent->mother_name ?? ''));
-
-        if (empty($phones) && empty($emails) && (empty($fatherName) || empty($motherName))) {
+        if (empty($phones) && empty($emails)) {
             return collect();
         }
 
         return static::query()
             ->where('students.id', '!=', $this->id)
-            ->whereHas('parents', function ($q) use ($phones, $emails, $fatherName, $motherName) {
-                $q->where(function ($subQ) use ($phones, $emails, $fatherName, $motherName) {
+            ->whereHas('parents', function ($q) use ($phones, $emails) {
+                $q->where(function ($subQ) use ($phones, $emails) {
                     $hasCondition = false;
 
                     if (!empty($phones)) {
@@ -539,15 +536,6 @@ class Student extends Model
                             $emailQ->whereIn('father_email', $emails)
                                    ->orWhereIn('mother_email', $emails)
                                    ->orWhereIn('guardian_email', $emails);
-                        });
-                        $hasCondition = true;
-                    }
-
-                    if (!empty($fatherName) && !empty($motherName)) {
-                        $method = $hasCondition ? 'orWhere' : 'where';
-                        $subQ->$method(function ($nameQ) use ($fatherName, $motherName) {
-                            $nameQ->where('father_name', $fatherName)
-                                  ->where('mother_name', $motherName);
                         });
                     }
                 });
