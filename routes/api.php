@@ -147,6 +147,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/general-settings', [GeneralSettingsController::class, 'update']);
         Route::post('/general-settings/logo', [GeneralSettingsController::class, 'uploadLogo']);
         Route::post('/general-settings/favicon', [GeneralSettingsController::class, 'uploadFavicon']);
+        Route::post('/general-settings/pdf-logo', [GeneralSettingsController::class, 'uploadPdfLogo']);
     });
 
 
