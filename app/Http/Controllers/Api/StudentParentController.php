@@ -18,8 +18,12 @@ class StudentParentController extends Controller
      *      operationId="getStudentParentsList",
      *      tags={"4. Student Enrollment - StudentParent"},
      *      summary="Get list of StudentParents",
-     *      description="Returns list of StudentParents",
+     *      description="Returns list of StudentParents with optional class_id, section_id, and search filters",
      *      security={{"sanctum":{}}},
+     *      @OA\Parameter(name="class_id", in="query", required=false, description="Filter by student class ID", @OA\Schema(type="integer")),
+     *      @OA\Parameter(name="section_id", in="query", required=false, description="Filter by student section ID", @OA\Schema(type="integer")),
+     *      @OA\Parameter(name="search", in="query", required=false, description="Search by parent or student name/phone/email", @OA\Schema(type="string")),
+     *      @OA\Parameter(name="per_page", in="query", required=false, @OA\Schema(type="integer")),
      *      @OA\Response(
      *          response=200,
      *          description="Successful operation",
@@ -56,7 +60,44 @@ class StudentParentController extends Controller
      */
     public function index(Request $request)
     {
-        return $this->respondPaginatedOrAll(StudentParent::latest(), $request);
+        $query = StudentParent::with([
+            'student:id,full_name,first_name,last_name,admission_no,roll_no,class_id,section_id',
+            'student.class:id,name',
+            'student.section:id,name',
+        ]);
+
+        if ($request->filled('class_id')) {
+            $classId = $request->input('class_id');
+            $query->whereHas('student', function ($q) use ($classId) {
+                $q->where('class_id', $classId);
+            });
+        }
+
+        if ($request->filled('section_id')) {
+            $sectionId = $request->input('section_id');
+            $query->whereHas('student', function ($q) use ($sectionId) {
+                $q->where('section_id', $sectionId);
+            });
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->where(function ($q) use ($search) {
+                $q->where('father_name', 'like', "%{$search}%")
+                  ->orWhere('mother_name', 'like', "%{$search}%")
+                  ->orWhere('guardian_name', 'like', "%{$search}%")
+                  ->orWhere('father_phone', 'like', "%{$search}%")
+                  ->orWhere('mother_phone', 'like', "%{$search}%")
+                  ->orWhere('guardian_phone', 'like', "%{$search}%")
+                  ->orWhere('guardian_email', 'like', "%{$search}%")
+                  ->orWhereHas('student', function ($sq) use ($search) {
+                      $sq->where('full_name', 'like', "%{$search}%")
+                         ->orWhere('admission_no', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        return $this->respondPaginatedOrAll($query->latest(), $request);
     }
 
     /**
