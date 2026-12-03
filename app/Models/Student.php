@@ -483,7 +483,7 @@ class Student extends Model
     }
 
     /**
-     * Retrieve siblings of this student based on shared parent contact or parent names.
+     * Retrieve siblings of this student based on shared guardian email or guardian phone.
      *
      * @return \Illuminate\Support\Collection
      */
@@ -499,8 +499,6 @@ class Student extends Model
         }
 
         $rawPhones = array_filter([
-            $parent->father_phone,
-            $parent->mother_phone,
             $parent->guardian_phone,
         ], fn($v) => !empty($v) && trim((string)$v) !== '' && strlen(trim((string)$v)) >= 5);
 
@@ -508,8 +506,6 @@ class Student extends Model
         $phones = array_values(array_unique(array_filter(array_merge($rawPhones, $digitPhones), fn($p) => strlen($p) >= 5)));
 
         $emails = array_values(array_unique(array_filter([
-            $parent->father_email,
-            $parent->mother_email,
             $parent->guardian_email,
         ], fn($v) => !empty($v) && trim((string)$v) !== '' && str_contains((string)$v, '@'))));
 
@@ -524,19 +520,13 @@ class Student extends Model
                     $hasCondition = false;
 
                     if (!empty($phones)) {
-                        $subQ->whereIn('father_phone', $phones)
-                             ->orWhereIn('mother_phone', $phones)
-                             ->orWhereIn('guardian_phone', $phones);
+                        $subQ->whereIn('guardian_phone', $phones);
                         $hasCondition = true;
                     }
 
                     if (!empty($emails)) {
-                        $method = $hasCondition ? 'orWhere' : 'where';
-                        $subQ->$method(function ($emailQ) use ($emails) {
-                            $emailQ->whereIn('father_email', $emails)
-                                   ->orWhereIn('mother_email', $emails)
-                                   ->orWhereIn('guardian_email', $emails);
-                        });
+                        $method = $hasCondition ? 'orWhereIn' : 'whereIn';
+                        $subQ->$method('guardian_email', $emails);
                     }
                 });
             })
