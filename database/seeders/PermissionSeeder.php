@@ -27,93 +27,141 @@ class PermissionSeeder extends Seeder
         $studentRole    = Role::firstOrCreate(['name' => 'student', 'guard_name' => 'web']);
         $driverRole     = Role::firstOrCreate(['name' => 'driver', 'guard_name' => 'web']);
 
-        // 2. Comprehensive School ERP Permissions
+        // 2. Comprehensive School ERP Permissions (synced with live DB)
         $permissions = [
-            // Student & Admissions
-            'view_students',
-            'create_students',
-            'edit_students',
-            'delete_students',
-            'manage_admissions',
-            'manage_student_documents',
-            'manage_student_categories',
+            // Transport & Routes (web + sanctum)
+            ['name' => 'view_transport', 'guard_name' => 'web'],
+            ['name' => 'view_assigned_routes', 'guard_name' => 'web'],
+            ['name' => 'view_vehicles', 'guard_name' => 'web'],
+            ['name' => 'view_student_transport_list', 'guard_name' => 'web'],
+            ['name' => 'manage_vehicles', 'guard_name' => 'web'],
+            ['name' => 'manage_routes', 'guard_name' => 'web'],
+            ['name' => 'view_transport', 'guard_name' => 'sanctum'],
+            ['name' => 'view_assigned_routes', 'guard_name' => 'sanctum'],
+            ['name' => 'view_vehicles', 'guard_name' => 'sanctum'],
+            ['name' => 'view_student_transport_list', 'guard_name' => 'sanctum'],
+            ['name' => 'manage_vehicles', 'guard_name' => 'sanctum'],
+            ['name' => 'manage_routes', 'guard_name' => 'sanctum'],
 
-            // Academics
-            'manage_academic_years',
-            'manage_classes',
-            'manage_sections',
-            'manage_subjects',
-            'manage_class_teachers',
-            'manage_class_rooms',
-            'manage_timetables',
+            // Core Admission, Reports, Academics, Fees (web + sanctum)
+            ['name' => 'manage_admission', 'guard_name' => 'web'],
+            ['name' => 'view_reports', 'guard_name' => 'web'],
+            ['name' => 'manage_academics', 'guard_name' => 'web'],
+            ['name' => 'manage_fees', 'guard_name' => 'web'],
+            ['name' => 'manage_admission', 'guard_name' => 'sanctum'],
+            ['name' => 'view_reports', 'guard_name' => 'sanctum'],
+            ['name' => 'manage_academics', 'guard_name' => 'sanctum'],
+            ['name' => 'manage_fees', 'guard_name' => 'sanctum'],
+            ['name' => 'manage_academic_years', 'guard_name' => 'web'],
+            ['name' => 'manage_academic_years', 'guard_name' => 'sanctum'],
 
-            // Attendance
-            'view_attendance',
-            'mark_student_attendance',
-            'mark_staff_attendance',
+            // Settings & Dashboard Widgets
+            ['name' => 'manage_general_settings', 'guard_name' => 'web'],
+            ['name' => 'students_widget', 'guard_name' => 'web'],
+            ['name' => 'parents_widget', 'guard_name' => 'web'],
+            ['name' => 'staffs_widget', 'guard_name' => 'web'],
+            ['name' => 'teachers_widget', 'guard_name' => 'web'],
+            ['name' => 'add_event', 'guard_name' => 'web'],
+            ['name' => 'delete_event', 'guard_name' => 'web'],
+            ['name' => 'edit_event', 'guard_name' => 'web'],
+            ['name' => 'general_settings', 'guard_name' => 'web'],
+            ['name' => 'academic_year', 'guard_name' => 'web'],
+            ['name' => 'sidebar_list_page', 'guard_name' => 'web'],
 
-            // Examinations & Marks
-            'manage_exams',
-            'manage_exam_schedules',
-            'enter_exam_marks',
-            'view_exam_results',
-
-            // Fees & Finance
-            'view_fees',
-            'collect_fees',
-            'manage_fee_structures',
-            'manage_fee_groups',
-            'view_expenses',
+            // Students
+            ['name' => 'students_list', 'guard_name' => 'web'],
+            ['name' => 'students_lnfo', 'guard_name' => 'web'],
+            ['name' => 'add_student', 'guard_name' => 'web'],
+            ['name' => 'edit_student', 'guard_name' => 'web'],
+            ['name' => 'delete_student', 'guard_name' => 'web'],
+            ['name' => 'view_student', 'guard_name' => 'web'],
+            ['name' => 'disable_student', 'guard_name' => 'web'],
+            ['name' => 'students_attendance', 'guard_name' => 'web'],
+            ['name' => 'disabled_students', 'guard_name' => 'web'],
+            ['name' => 'students_report', 'guard_name' => 'web'],
+            ['name' => 'students_attendance_report', 'guard_name' => 'web'],
+            ['name' => 'manage_students_parents', 'guard_name' => 'web'],
 
             // Staff & HR
-            'view_staff',
-            'create_staff',
-            'edit_staff',
-            'delete_staff',
-            'manage_departments',
+            ['name' => 'staff_list', 'guard_name' => 'web'],
+            ['name' => 'add_staff', 'guard_name' => 'web'],
+            ['name' => 'human_resource', 'guard_name' => 'web'],
+            ['name' => 'view_staff', 'guard_name' => 'web'],
+            ['name' => 'edit_staff', 'guard_name' => 'web'],
+            ['name' => 'delete_staff', 'guard_name' => 'web'],
+            ['name' => 'disable_staff', 'guard_name' => 'web'],
 
-            // Front Office
-            'manage_admission_queries',
-            'manage_complaints',
-            'manage_postal_records',
-            'manage_phone_call_logs',
+            // System & Roles
+            ['name' => 'manage_sidebar', 'guard_name' => 'web'],
+            ['name' => 'settings_section', 'guard_name' => 'web'],
+            ['name' => 'manage_roles_permissions', 'guard_name' => 'web'],
 
-            // Events & Calendar
-            'view_events',
-            'create_events',
-            'edit_events',
-            'delete_events',
+            // Student Categories
+            ['name' => 'student_category_list', 'guard_name' => 'web'],
+            ['name' => 'add_student_category', 'guard_name' => 'web'],
+            ['name' => 'edit_student_category', 'guard_name' => 'web'],
+            ['name' => 'delete_student_category', 'guard_name' => 'web'],
 
-            // Reports & Settings
-            'view_reports',
-            'manage_general_settings',
-            'manage_roles_permissions',
+            // Remarks & Incidents
+            ['name' => 'remarks_point', 'guard_name' => 'web'],
+            ['name' => 'list_incidents', 'guard_name' => 'web'],
+            ['name' => 'add_incident', 'guard_name' => 'web'],
+            ['name' => 'assign_incident', 'guard_name' => 'web'],
+            ['name' => 'edit_incident', 'guard_name' => 'web'],
+            ['name' => 'delete_incident', 'guard_name' => 'web'],
+            ['name' => 'student_incident_report', 'guard_name' => 'web'],
+            ['name' => 'incident_wise_report', 'guard_name' => 'web'],
 
-            // Teacher Specific Portal Permissions
-            'view_assigned_classes',
-            'submit_student_attendance',
-            'submit_exam_marks',
-            'upload_study_materials',
-            'create_assignments',
+            // Academics & Timetable
+            ['name' => 'timetable', 'guard_name' => 'web'],
+            ['name' => 'academic_categories', 'guard_name' => 'web'],
+            ['name' => 'academics', 'guard_name' => 'web'],
+            ['name' => 'manage_subjects', 'guard_name' => 'web'],
+            ['name' => 'manage_classes', 'guard_name' => 'web'],
+            ['name' => 'manage_sections', 'guard_name' => 'web'],
+            ['name' => 'timetable_edit', 'guard_name' => 'web'],
+            ['name' => 'timetable_delete', 'guard_name' => 'web'],
+            ['name' => 'add_timetable', 'guard_name' => 'web'],
+            ['name' => 'manage_optional_subjects', 'guard_name' => 'web'],
+            ['name' => 'manage_assign_subject', 'guard_name' => 'web'],
+            ['name' => 'assign_subject', 'guard_name' => 'web'],
+            ['name' => 'edit_assign_subject', 'guard_name' => 'web'],
+            ['name' => 'delete_assign_subject', 'guard_name' => 'web'],
 
-            // Parent Specific Portal Permissions
-            'view_child_attendance',
-            'view_child_fees',
-            'view_child_results',
-            'view_child_timetable',
-            'view_child_homework',
+            // Study Material & Homework
+            ['name' => 'manage_assignment', 'guard_name' => 'web'],
+            ['name' => 'manage_syllabus', 'guard_name' => 'web'],
+            ['name' => 'manage_other_downloads_study_material', 'guard_name' => 'web'],
+            ['name' => 'manage_upload_study_materials', 'guard_name' => 'web'],
+            ['name' => 'manage_study_material', 'guard_name' => 'web'],
+            ['name' => 'manage_homework', 'guard_name' => 'web'],
+            ['name' => 'homework_report', 'guard_name' => 'web'],
+            ['name' => 'homework_evaluation_report', 'guard_name' => 'web'],
 
-            // Transport & Driver
-            'view_transport',
-            'view_assigned_routes',
-            'view_vehicles',
-            'view_student_transport_list',
-            'manage_vehicles',
-            'manage_routes',
+            // Transport, Library, Hostel, Bulk Print
+            ['name' => 'manage_transport', 'guard_name' => 'web'],
+            ['name' => 'manage_library', 'guard_name' => 'web'],
+            ['name' => 'manage_hostel', 'guard_name' => 'web'],
+            ['name' => 'manage_bulk_print', 'guard_name' => 'web'],
+            ['name' => 'manage_tranport_routes', 'guard_name' => 'web'],
+            ['name' => 'manage_assign_vehicles', 'guard_name' => 'web'],
+
+            // Examinations
+            ['name' => 'manage_examination', 'guard_name' => 'web'],
+            ['name' => 'manage_exam_type', 'guard_name' => 'web'],
+            ['name' => 'manage_exam_setup', 'guard_name' => 'web'],
+            ['name' => 'manage_exam_schedule', 'guard_name' => 'web'],
+            ['name' => 'manage_exam_attendance', 'guard_name' => 'web'],
+            ['name' => 'manage_marks_register', 'guard_name' => 'web'],
+            ['name' => 'manage_marks_grade', 'guard_name' => 'web'],
+            ['name' => 'manage_send_marks_by_sms', 'guard_name' => 'web'],
         ];
 
-        foreach ($permissions as $permName) {
-            Permission::firstOrCreate(['name' => $permName, 'guard_name' => 'web']);
+        foreach ($permissions as $perm) {
+            Permission::firstOrCreate([
+                'name'       => $perm['name'],
+                'guard_name' => $perm['guard_name'],
+            ]);
         }
 
         $allPermissions = Permission::where('guard_name', 'web')->get();
@@ -122,62 +170,43 @@ class PermissionSeeder extends Seeder
         $superAdminRole->syncPermissions($allPermissions);
         $adminRole->syncPermissions($allPermissions);
 
-        // 4. Principal Default Permissions (Academic & Operational Leadership)
+        // 4. Principal Default Permissions
         $principalRole->syncPermissions([
-            'view_students',
-            'create_students',
-            'edit_students',
-            'manage_admissions',
+            'students_list',
+            'view_student',
+            'add_student',
+            'edit_student',
+            'manage_admission',
+            'manage_academics',
             'manage_classes',
             'manage_sections',
             'manage_subjects',
-            'manage_class_teachers',
-            'manage_class_rooms',
-            'manage_timetables',
-            'view_attendance',
-            'mark_student_attendance',
-            'mark_staff_attendance',
-            'manage_exams',
-            'manage_exam_schedules',
-            'enter_exam_marks',
-            'view_exam_results',
-            'view_fees',
-            'view_expenses',
+            'timetable',
+            'students_attendance',
+            'manage_examination',
+            'manage_exam_schedule',
+            'manage_marks_register',
+            'manage_fees',
             'view_staff',
-            'manage_departments',
-            'manage_admission_queries',
-            'manage_complaints',
-            'view_events',
-            'create_events',
-            'edit_events',
+            'add_event',
+            'edit_event',
             'view_reports',
         ]);
 
         // 5. Default permissions for Teacher
         $teacherRole->syncPermissions([
-            'view_events',
-            'view_assigned_classes',
-            'submit_student_attendance',
-            'submit_exam_marks',
-            'upload_study_materials',
-            'create_assignments',
-            'view_attendance',
-            'view_exam_results',
+            'students_list',
+            'view_student',
+            'students_attendance',
+            'timetable',
+            'manage_assignment',
+            'manage_homework',
+            'manage_study_material',
+            'manage_marks_register',
         ]);
 
-        // 6. Default permissions for Parents
-        $parentRole->syncPermissions([
-            'view_events',
-            'view_child_attendance',
-            'view_child_fees',
-            'view_child_results',
-            'view_child_timetable',
-            'view_child_homework',
-        ]);
-
-        // 7. Default permissions for Driver
+        // 6. Default permissions for Driver
         $driverRole->syncPermissions([
-            'view_events',
             'view_transport',
             'view_assigned_routes',
             'view_vehicles',
