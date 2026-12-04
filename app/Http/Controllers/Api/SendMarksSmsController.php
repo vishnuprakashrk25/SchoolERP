@@ -123,6 +123,30 @@ class SendMarksSmsController extends Controller
         // Log SMS activity
         Log::info("Exam marks SMS broadcast: Exam {$examName}, Class {$className}, Sent to {$recipientsCount} recipients.");
 
+        $studentIds = $students->pluck('id')->all();
+        $targetUserIds = [];
+        if (in_array($receiver, ['students', 'student', 'all'])) {
+            $targetUserIds = array_merge($targetUserIds, $students->pluck('user_id')->filter()->all());
+        }
+        if (in_array($receiver, ['parents', 'parent', 'all']) && !empty($studentIds)) {
+            $targetUserIds = array_merge($targetUserIds, \App\Services\ErpNotificationService::resolveParentUserIdsForStudents($studentIds));
+        }
+        if (!empty($targetUserIds)) {
+            \App\Services\ErpNotificationService::notifyUsers(
+                $targetUserIds,
+                "Exam Marks Published: {$examName}",
+                "Marks for {$examName} ({$className}) have been published.",
+                ['type' => 'exam_marks_sms', 'exam_id' => $examId, 'class_id' => $classId],
+                'exam'
+            );
+        }
+        \App\Services\ErpNotificationService::notifyAdmins(
+            'Exam Marks SMS Batch Sent',
+            "Marks SMS for {$examName} ({$className}) sent to {$recipientsCount} recipient(s).",
+            ['type' => 'exam_marks_sms', 'exam_id' => $examId, 'class_id' => $classId],
+            'exam'
+        );
+
         return response()->json([
             'success'     => true,
             'message'     => "Marks SMS sent successfully to {$recipientsCount} recipient(s).",

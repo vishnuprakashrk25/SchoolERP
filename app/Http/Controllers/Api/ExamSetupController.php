@@ -148,6 +148,17 @@ class ExamSetupController extends Controller
         $item = ExamSetup::create($data);
         $item->load(['examType', 'class', 'section', 'subject', 'teacher']);
 
+        \App\Services\ErpNotificationService::notifyClassSection(
+            $item->class_id,
+            $item->section_id,
+            'Exam Setup Created',
+            "Exam setup '{$item->exam_title}' has been created.",
+            ['type' => 'exam_setup', 'id' => $item->id],
+            'exam',
+            true,
+            true
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Exam Setup created successfully',
@@ -232,6 +243,17 @@ class ExamSetupController extends Controller
         ]));
 
         $item->load(['examType', 'class', 'section', 'subject', 'teacher']);
+
+        \App\Services\ErpNotificationService::notifyClassSection(
+            $item->class_id,
+            $item->section_id,
+            'Exam Setup Updated',
+            "Exam setup '{$item->exam_title}' has been updated.",
+            ['type' => 'exam_setup', 'id' => $item->id],
+            'exam',
+            true,
+            true
+        );
 
         return response()->json([
             'success' => true,

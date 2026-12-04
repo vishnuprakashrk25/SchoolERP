@@ -60,6 +60,13 @@ class ExamController extends Controller
             ], 422);
         }
         $item = Exam::create($request->all());
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Teacher', 'Student', 'Parent'],
+            'New Exam Published',
+            "Exam '{$item->name}' has been created.",
+            ['type' => 'exam', 'id' => $item->id],
+            'exam'
+        );
         return response()->json([
             'success' => true,
             'data' => $item
@@ -121,6 +128,13 @@ class ExamController extends Controller
             ], 422);
         }
         $item->update($request->all());
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Teacher', 'Student', 'Parent'],
+            'Exam Updated',
+            "Exam '{$item->name}' has been updated.",
+            ['type' => 'exam', 'id' => $item->id],
+            'exam'
+        );
         return response()->json([
             'success' => true,
             'message' => 'Updated',

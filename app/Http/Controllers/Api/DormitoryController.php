@@ -118,6 +118,14 @@ class DormitoryController extends Controller
 
         $item = Dormitory::create($data);
 
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Warden'],
+            'Dormitory Created',
+            "Dormitory '{$item->name}' has been created.",
+            ['type' => 'dormitory', 'id' => $item->id],
+            'hostel'
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Dormitory created successfully',
@@ -187,6 +195,22 @@ class DormitoryController extends Controller
         }
 
         $item->update($request->only(['name', 'type', 'address', 'intake', 'description']));
+
+        $extraUsers = [];
+        try {
+            $students = \App\Models\Student::where('dormitory_id', $item->id)->get(['id', 'user_id']);
+            if ($students->isNotEmpty()) {
+                $extraUsers = $students->pluck('user_id')->filter()->all();
+            }
+        } catch (\Throwable $e) {}
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Warden'],
+            'Dormitory Updated',
+            "Dormitory '{$item->name}' has been updated.",
+            ['type' => 'dormitory', 'id' => $item->id],
+            'hostel',
+            $extraUsers
+        );
 
         return response()->json([
             'success' => true,

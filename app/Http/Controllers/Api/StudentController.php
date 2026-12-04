@@ -787,6 +787,18 @@ class StudentController extends Controller
             }
         }
 
+        \App\Services\ErpNotificationService::notifyStudent(
+            $student,
+            'New Student Enrolled',
+            ($student->full_name ?: 'A new student') . ' has been enrolled.',
+            ['student_id' => $student->id],
+            'student_created',
+            false,
+            true,
+            true,
+            true
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Student created successfully',
@@ -1452,6 +1464,18 @@ class StudentController extends Controller
             }
         }
 
+        \App\Services\ErpNotificationService::notifyStudent(
+            $student,
+            'Student Profile Updated',
+            ($student->full_name ?: 'Student') . "'s profile has been updated.",
+            ['student_id' => $student->id],
+            'student_updated',
+            false,
+            true,
+            true,
+            true
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Student updated',
@@ -1513,6 +1537,12 @@ class StudentController extends Controller
             ], 404);
         }
 
+        $studentName = $student->full_name ?: 'Student';
+        $studentClassId = $student->class_id;
+        $studentSectionId = $student->section_id;
+        $parentUserIds = \App\Services\ErpNotificationService::resolveParentUserIdsForStudents([$student->id]);
+        $teacherUserIds = \App\Services\ErpNotificationService::resolveClassTeacherUserIds($studentClassId, $studentSectionId);
+
         $parent = $student->parents;
         $parentEmails = array_unique(array_filter([
             $parent?->father_email ? trim($parent->father_email) : null,
@@ -1549,6 +1579,14 @@ class StudentController extends Controller
         $message = $hasOtherStudents
             ? 'Student deleted. Parent account kept because they have other enrolled student(s) in this school.'
             : 'Student and associated parent record deleted.';
+
+        \App\Services\ErpNotificationService::notifyAdmins(
+            'Student Removed',
+            "{$studentName} has been removed from student records.",
+            ['student_id' => $id],
+            'student_deleted',
+            array_merge($parentUserIds, $teacherUserIds)
+        );
 
         return response()->json([
             'success' => true,
@@ -1883,6 +1921,13 @@ class StudentController extends Controller
             }
 
             DB::commit();
+
+            \App\Services\ErpNotificationService::notifyAdmins(
+                'Bulk Student Import Completed',
+                count($createdStudents) . ' students have been enrolled in bulk.',
+                ['count' => count($createdStudents)],
+                'student_bulk_created'
+            );
 
             return response()->json([
                 'success' => true,

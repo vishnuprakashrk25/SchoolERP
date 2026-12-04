@@ -621,6 +621,14 @@ class AuthController extends Controller
         // Invalidate used reset token
         DB::table('password_reset_tokens')->where('email', $email)->delete();
 
+        \App\Services\ErpNotificationService::notifyUser(
+            $user->id,
+            'Password Reset Completed',
+            'Your account password has been successfully updated.',
+            ['user_id' => $user->id],
+            'auth'
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Password has been reset successfully.'

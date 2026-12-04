@@ -121,6 +121,20 @@ class StudentFeeController extends Controller
             Auth::id()
         );
 
+        if (!empty($result['created_records'])) {
+            $studentIds = \App\Models\StudentFee::whereIn('id', $result['created_records'])->pluck('student_id')->all();
+            $studentUsers = \App\Models\Student::whereIn('id', $studentIds)->whereNotNull('user_id')->pluck('user_id')->all();
+            $parentUsers = \App\Services\ErpNotificationService::resolveParentUserIdsForStudents($studentIds);
+            $adminUsers = \App\Services\PushNotificationService::resolveUserIdsForRoles(['super-admin', 'admin']);
+            \App\Services\ErpNotificationService::notifyUsers(
+                array_merge($studentUsers, $parentUsers, $adminUsers),
+                'New Fee Assigned',
+                "{$structure->name} fee has been assigned" . ($request->due_date ? " (Due: {$request->due_date})" : '') . '.',
+                ['fee_structure_id' => $structure->id],
+                'fee_assigned'
+            );
+        }
+
         return response()->json([
             'success' => true,
             'message' => "Fee structure assigned: {$result['assigned_count']} student(s) assigned, {$result['skipped_count']} already assigned/skipped.",
@@ -369,6 +383,19 @@ class StudentFeeController extends Controller
 
         $studentFee->recalculateSummary();
 
+        $student = \App\Models\Student::find($studentFee->student_id);
+        \App\Services\ErpNotificationService::notifyStudent(
+            $student,
+            'Fee Assigned',
+            "A fee of {$studentFee->amount} has been assigned" . ($studentFee->due_date ? " (Due: {$studentFee->due_date})" : '') . '.',
+            ['student_fee_id' => $studentFee->id],
+            'fee_assigned',
+            true,
+            true,
+            false,
+            true
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Student fee obligation created successfully',
@@ -409,6 +436,19 @@ class StudentFeeController extends Controller
         $payload = $request->only(['due_date', 'remarks', 'status']);
         $payload['updated_by'] = Auth::id();
         $studentFee->update($payload);
+
+        $student = \App\Models\Student::find($studentFee->student_id);
+        \App\Services\ErpNotificationService::notifyStudent(
+            $student,
+            'Fee Record Updated',
+            "Your fee record (#{$studentFee->id}) has been updated.",
+            ['student_fee_id' => $studentFee->id],
+            'fee_updated',
+            true,
+            true,
+            false,
+            true
+        );
 
         return response()->json([
             'success' => true,

@@ -130,6 +130,15 @@ class MessageController extends Controller
         }
 
         $item = Message::create($request->all());
+
+        \App\Services\ErpNotificationService::notifyUser(
+            $item->receiver_id,
+            'New Direct Message',
+            \Illuminate\Support\Str::limit(strip_tags((string) $item->message), 100),
+            ['message_id' => $item->id, 'sender_id' => $item->sender_id],
+            'direct_message'
+        );
+
         return response()->json([
             'success' => true,
             'data' => $item

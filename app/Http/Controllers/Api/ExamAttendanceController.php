@@ -192,6 +192,32 @@ class ExamAttendanceController extends Controller
             $saved[] = $record;
         }
 
+        $alertStudentIds = collect($saved)
+            ->filter(fn($r) => in_array($r->status, ['A', 'L'], true))
+            ->pluck('student_id')
+            ->unique()
+            ->values()
+            ->all();
+
+        if (!empty($alertStudentIds)) {
+            $studentUsers = \App\Models\Student::whereIn('id', $alertStudentIds)->whereNotNull('user_id')->pluck('user_id')->all();
+            $parentUsers = \App\Services\ErpNotificationService::resolveParentUserIdsForStudents($alertStudentIds);
+            \App\Services\ErpNotificationService::notifyUsers(
+                array_merge($studentUsers, $parentUsers),
+                'Exam Attendance Alert',
+                "Exam attendance recorded as Absent/Late on {$date}.",
+                ['type' => 'exam_attendance', 'exam_id' => $examId, 'class_id' => $classId],
+                'exam'
+            );
+        }
+
+        \App\Services\ErpNotificationService::notifyAdmins(
+            'Exam Attendance Recorded',
+            count($saved) . " exam attendance record(s) saved for {$date}.",
+            ['type' => 'exam_attendance', 'exam_id' => $examId, 'class_id' => $classId],
+            'exam'
+        );
+
         return response()->json([
             'success' => true,
             'message' => count($saved) . ' Exam Attendance record(s) saved successfully',

@@ -132,6 +132,13 @@ class DownloadContentController extends Controller
         }
 
         $item = DownloadContent::create($request->all());
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Student', 'Parent'],
+            'New Download Content',
+            "New downloadable content '{$item->title}' uploaded.",
+            ['type' => 'download_content', 'id' => $item->id],
+            'academic'
+        );
         return response()->json([
             'success' => true,
             'data' => $item
@@ -287,6 +294,13 @@ class DownloadContentController extends Controller
         }
 
         $item->update($request->all());
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Student', 'Parent'],
+            'Download Content Updated',
+            "Downloadable content '{$item->title}' updated.",
+            ['type' => 'download_content', 'id' => $item->id],
+            'academic'
+        );
         return response()->json([
             'success' => true,
             'message' => 'Updated',

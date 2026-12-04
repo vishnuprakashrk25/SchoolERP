@@ -68,6 +68,14 @@ class PostalController extends Controller
 
         $postal = PostalReceive::create($data);
 
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Receptionist'],
+            'Postal Item Received',
+            "Postal item received from '{$postal->from_title}' (Ref: {$postal->reference_no}).",
+            ['type' => 'postal_receive', 'id' => $postal->id],
+            'front_office'
+        );
+
         return response()->json(['success' => true, 'data' => $postal], 201);
     }
 
@@ -129,6 +137,14 @@ class PostalController extends Controller
 
         $postal = PostalDispatch::create($data);
 
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Receptionist'],
+            'Postal Item Dispatched',
+            "Postal item dispatched to '{$postal->to_title}' (Ref: {$postal->reference_no}).",
+            ['type' => 'postal_dispatch', 'id' => $postal->id],
+            'front_office'
+        );
+
         return response()->json(['success' => true, 'data' => $postal], 201);
     }
 
@@ -177,6 +193,13 @@ class PostalController extends Controller
     {
         $postal = PostalReceive::findOrFail($id);
         $postal->update($request->all());
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Receptionist'],
+            'Postal Receive Updated',
+            "Postal receive '{$postal->from_title}' (Ref: {$postal->reference_no}) updated.",
+            ['type' => 'postal_receive', 'id' => $postal->id],
+            'front_office'
+        );
         return response()->json(['success' => true, 'message' => 'Postal receive updated successfully', 'data' => $postal]);
     }
 
@@ -242,6 +265,13 @@ class PostalController extends Controller
     {
         $postal = PostalDispatch::findOrFail($id);
         $postal->update($request->all());
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Receptionist'],
+            'Postal Dispatch Updated',
+            "Postal dispatch '{$postal->to_title}' (Ref: {$postal->reference_no}) updated.",
+            ['type' => 'postal_dispatch', 'id' => $postal->id],
+            'front_office'
+        );
         return response()->json(['success' => true, 'message' => 'Postal dispatch updated successfully', 'data' => $postal]);
     }
 

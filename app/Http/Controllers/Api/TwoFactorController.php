@@ -155,6 +155,15 @@ class TwoFactorController extends Controller
             $user->two_factor_recovery_codes = encrypt(json_encode($recoveryCodes));
             $user->save();
 
+            \App\Services\ErpNotificationService::notifyRoles(
+                ['Super Admin'],
+                'Two-Factor Authentication Enabled',
+                "2FA has been enabled for {$user->name} ({$user->email}).",
+                ['type' => '2fa_enabled', 'user_id' => $user->id],
+                'security',
+                [$user->id]
+            );
+
             return response()->json([
                 'success'        => true,
                 'message'        => '2FA confirmed successfully',
@@ -402,6 +411,15 @@ class TwoFactorController extends Controller
         $user->two_factor_confirmed_at = null;
         $user->two_factor_recovery_codes = null;
         $user->save();
+
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Super Admin'],
+            'Two-Factor Authentication Disabled',
+            "2FA has been disabled for {$user->name} ({$user->email}).",
+            ['type' => '2fa_disabled', 'user_id' => $user->id],
+            'security',
+            [$user->id]
+        );
 
         return response()->json([
             'success' => true,

@@ -101,6 +101,14 @@ class RouteController extends Controller
 
         $route = Route::create($data);
 
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Driver'],
+            'Transport Route Created',
+            "Transport route '{$route->title}' has been created.",
+            ['type' => 'route', 'id' => $route->id],
+            'transport'
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Route created successfully',
@@ -164,6 +172,25 @@ class RouteController extends Controller
         }
 
         $route->update($request->only(['title', 'fare']));
+
+        $extraUsers = [];
+        try {
+            $students = \App\Models\Student::where('route_id', $route->id)->get(['id', 'user_id']);
+            if ($students->isNotEmpty()) {
+                $extraUsers = array_merge(
+                    $students->pluck('user_id')->filter()->all(),
+                    \App\Services\ErpNotificationService::resolveParentUserIdsForStudents($students->pluck('id')->all())
+                );
+            }
+        } catch (\Throwable $e) {}
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Driver'],
+            'Transport Route Updated',
+            "Transport route '{$route->title}' has been updated.",
+            ['type' => 'route', 'id' => $route->id],
+            'transport',
+            $extraUsers
+        );
 
         return response()->json([
             'success' => true,

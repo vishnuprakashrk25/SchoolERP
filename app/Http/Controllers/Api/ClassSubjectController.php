@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Http\Request;
 use App\Models\ClassSubject;
 use App\Models\Staff;
+use App\Services\ErpNotificationService;
 
 class ClassSubjectController extends Controller
 {
@@ -133,6 +134,17 @@ class ClassSubjectController extends Controller
         ]);
         $item->load(['class', 'section', 'subject', 'teacher.user', 'academicYear']);
 
+        $teacherUserId = $item->teacher?->user_id;
+        $subjectName = $item->subject?->name ?? 'Subject';
+        $className = $item->class?->name ?? 'Class';
+        ErpNotificationService::notifyAdmins(
+            'Subject Teacher Assigned',
+            "Subject {$subjectName} for {$className} has been assigned.",
+            ['type' => 'class_subject', 'id' => $item->id],
+            'academic',
+            $teacherUserId ? [$teacherUserId] : []
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Class subject created successfully',
@@ -247,6 +259,17 @@ class ClassSubjectController extends Controller
             'academic_year_id',
         ]));
         $item->load(['class', 'section', 'subject', 'teacher.user', 'academicYear']);
+
+        $teacherUserId = $item->teacher?->user_id;
+        $subjectName = $item->subject?->name ?? 'Subject';
+        $className = $item->class?->name ?? 'Class';
+        ErpNotificationService::notifyAdmins(
+            'Subject Assignment Updated',
+            "Subject assignment for {$subjectName} ({$className}) has been updated.",
+            ['type' => 'class_subject', 'id' => $item->id],
+            'academic',
+            $teacherUserId ? [$teacherUserId] : []
+        );
 
         return response()->json([
             'success' => true,

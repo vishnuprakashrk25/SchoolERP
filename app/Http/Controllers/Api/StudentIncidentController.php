@@ -261,6 +261,21 @@ class StudentIncidentController extends Controller
             $createdRecords[] = $record;
         }
 
+        foreach ($createdRecords as $rec) {
+            $stu = \App\Models\Student::find($rec->student_id);
+            \App\Services\ErpNotificationService::notifyStudent(
+                $stu,
+                'Behaviour Incident Recorded',
+                "Incident '{$rec->title}' ({$rec->point} pts) was recorded.",
+                ['student_incident_id' => $rec->id, 'student_id' => $rec->student_id],
+                'incident_recorded',
+                true,
+                true,
+                true,
+                true
+            );
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Incident assigned successfully',
@@ -364,7 +379,21 @@ class StudentIncidentController extends Controller
     public function destroy($id)
     {
         $record = StudentIncident::findOrFail($id);
+        $stu = \App\Models\Student::find($record->student_id);
+        $title = $record->title;
         $record->delete();
+
+        \App\Services\ErpNotificationService::notifyStudent(
+            $stu,
+            'Behaviour Incident Removed',
+            "Incident '{$title}' was removed from student record.",
+            ['student_incident_id' => $id],
+            'incident_deleted',
+            true,
+            true,
+            true,
+            true
+        );
 
         return response()->json([
             'success' => true,

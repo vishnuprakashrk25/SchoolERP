@@ -5,11 +5,15 @@ namespace App\Services;
 use App\Models\User;
 use App\Models\Staff;
 use App\Models\Student;
+use App\Models\StudentParent;
+use App\Models\ClassTeacher;
 use App\Models\Notification;
 use App\Models\DeviceToken;
+use Illuminate\Http\Client\Pool;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
+use Spatie\Permission\Models\Role;
 
 class PushNotificationService
 {
@@ -22,7 +26,6 @@ class PushNotificationService
             return null;
         }
 
-        // 1. Create in-app notification record in database
         $notification = Notification::create([
             'user_id'   => $userId,
             'sender_id' => $senderId,
@@ -33,111 +36,194 @@ class PushNotificationService
             'is_read'   => false,
         ]);
 
-        // 2. Fetch user's registered device tokens
-        $tokens = DeviceToken::where('user_id', $userId)->pluck('token')->toArray();
+        $tokens = DeviceToken::where('user_id', $userId)->pluck('token')->unique()->values()->all();
 
         if (!empty($tokens)) {
-            self::sendFcmNotification($tokens, $title, $body, $data, $type);
+            self::dispatchFcm($tokens, $title, $body, $data, $type);
         }
 
         return $notification;
     }
 
     /**
-     * Send notification to multiple users
+     * Send notification to multiple users (Batched DB insert + single token lookup + non-blocking FCM)
      */
     public static function sendToUsers(array $userIds, string $title, string $body, array $data = [], string $type = 'general', $senderId = null): int
     {
-        $userIds = array_unique(array_filter($userIds));
-        $count = 0;
-
-        foreach ($userIds as $userId) {
-            self::sendToUser($userId, $title, $body, $data, $type, $senderId);
-            $count++;
+        $userIds = array_values(array_unique(array_filter(array_map('intval', $userIds))));
+        if (empty($userIds)) {
+            return 0;
         }
 
-        return $count;
+        $now = now()->toDateTimeString();
+        $encodedData = json_encode($data);
+        $rows = [];
+
+        foreach ($userIds as $userId) {
+            $rows[] = [
+                'user_id'    => $userId,
+                'sender_id'  => $senderId,
+                'title'      => $title,
+                'message'    => $body,
+                'type'       => $type,
+                'data'       => $encodedData,
+                'is_read'    => false,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            Notification::insert($chunk);
+        }
+
+        $tokens = DeviceToken::whereIn('user_id', $userIds)
+            ->pluck('token')
+            ->unique()
+            ->values()
+            ->all();
+
+        if (!empty($tokens)) {
+            self::dispatchFcm($tokens, $title, $body, $data, $type);
+        }
+
+        return count($userIds);
     }
 
     /**
-     * Send notification to all users having a specific Role (e.g. Admin, Teacher, Staff, Student, Parent)
+     * Resolve all user IDs belonging to a list of role names (deduplicated, zero N+1).
      */
-    public static function sendToRole(string $roleName, string $title, string $body, array $data = [], string $type = 'general', $senderId = null): int
+    public static function resolveUserIdsForRoles(array $roleNames): array
     {
         $userIds = [];
+        $normalizedNames = array_values(array_unique(array_filter(array_map(fn ($r) => strtolower(trim((string) $r)), $roleNames))));
 
-        // 1. Spatie Role lookup
-        try {
-            $roleUsers = User::role($roleName)->pluck('id')->toArray();
-            $userIds = array_merge($userIds, $roleUsers);
-        } catch (\Throwable $e) {
-            // Role may not exist in Spatie
+        if (empty($normalizedNames)) {
+            return [];
         }
 
-        // 2. Staff table match (for Teacher, Admin, Accountant, etc.)
-        $staffUserIds = Staff::where(function ($q) use ($roleName) {
-            $q->where('role', 'like', "%{$roleName}%")
-              ->orWhere('designation', 'like', "%{$roleName}%")
-              ->orWhere('category', 'like', "%{$roleName}%");
-        })->whereNotNull('user_id')->pluck('user_id')->toArray();
+        // 1. Spatie Roles (case-insensitive match across existing roles)
+        try {
+            $matchingRoles = Role::whereIn(\DB::raw('LOWER(name)'), $normalizedNames)->pluck('name')->all();
+            if (!empty($matchingRoles)) {
+                $roleUsers = User::role($matchingRoles)->pluck('id')->all();
+                $userIds = array_merge($userIds, $roleUsers);
+            }
+        } catch (\Throwable $e) {
+            // Spatie role lookup fallback
+        }
 
+        // 2. Staff table match (Teacher, Admin, Librarian, Warden, Accountant, etc.)
+        $staffUserIds = Staff::whereNotNull('user_id')
+            ->where(function ($q) use ($normalizedNames) {
+                foreach ($normalizedNames as $roleName) {
+                    $q->orWhereRaw('LOWER(role) LIKE ?', ["%{$roleName}%"])
+                      ->orWhereRaw('LOWER(designation) LIKE ?', ["%{$roleName}%"])
+                      ->orWhereRaw('LOWER(category) LIKE ?', ["%{$roleName}%"]);
+                }
+            })
+            ->pluck('user_id')
+            ->all();
         $userIds = array_merge($userIds, $staffUserIds);
 
-        // 3. If role is Student
-        if (strtolower($roleName) === 'student') {
-            $studentUserIds = Student::whereNotNull('user_id')->pluck('user_id')->toArray();
+        // 3. Student role
+        if (in_array('student', $normalizedNames, true)) {
+            $studentUserIds = Student::whereNotNull('user_id')->pluck('user_id')->all();
             $userIds = array_merge($userIds, $studentUserIds);
         }
 
-        // 4. If role is Parent
-        if (strtolower($roleName) === 'parent') {
-            $parentUserIds = \App\Models\ParentModel::whereNotNull('user_id')->pluck('user_id')->toArray();
-            $userIds = array_merge($userIds, $parentUserIds);
+        // 4. Parent role
+        if (in_array('parent', $normalizedNames, true) || in_array('parents', $normalizedNames, true)) {
+            $parentUsers = User::whereNotNull('parent_id')->pluck('id')->all();
+            $userIds = array_merge($userIds, $parentUsers);
+
+            $guardianEmails = StudentParent::whereNotNull('guardian_email')
+                ->where('guardian_email', '!=', '')
+                ->distinct()
+                ->pluck('guardian_email')
+                ->all();
+            if (!empty($guardianEmails)) {
+                $emailUserIds = User::whereIn('email', $guardianEmails)->pluck('id')->all();
+                $userIds = array_merge($userIds, $emailUserIds);
+            }
         }
 
-        $userIds = array_unique(array_filter($userIds));
+        return array_values(array_unique(array_filter(array_map('intval', $userIds))));
+    }
+
+    /**
+     * Send notification to all users having a specific Role
+     */
+    public static function sendToRole(string $roleName, string $title, string $body, array $data = [], string $type = 'general', $senderId = null): int
+    {
+        $userIds = self::resolveUserIdsForRoles([$roleName]);
         return self::sendToUsers($userIds, $title, $body, $data, $type, $senderId);
     }
 
     /**
-     * Send notification to multiple roles at once
+     * Send notification to multiple roles at once (deduplicated)
      */
     public static function sendToRoles(array $roleNames, string $title, string $body, array $data = [], string $type = 'general', $senderId = null): int
     {
-        $total = 0;
-        foreach ($roleNames as $role) {
-            $total += self::sendToRole($role, $title, $body, $data, $type, $senderId);
-        }
-        return $total;
+        $userIds = self::resolveUserIdsForRoles($roleNames);
+        return self::sendToUsers($userIds, $title, $body, $data, $type, $senderId);
     }
 
     /**
-     * Send notification to all Students & optionally Parents of a specific Class and Section
+     * Send notification to all Students & optionally Parents / Teachers of a specific Class and Section
      */
-    public static function sendToClassSection($classId, $sectionId = null, string $title, string $body, array $data = [], string $type = 'general', $senderId = null, bool $includeParents = true): int
-    {
+    public static function sendToClassSection(
+        $classId,
+        $sectionId = null,
+        string $title,
+        string $body,
+        array $data = [],
+        string $type = 'general',
+        $senderId = null,
+        bool $includeParents = true,
+        bool $includeTeachers = false
+    ): int {
+        if (empty($classId)) {
+            return 0;
+        }
+
         $query = Student::where('class_id', $classId);
         if (!empty($sectionId)) {
             $query->where('section_id', $sectionId);
         }
 
-        $students = $query->with('parents')->get();
-        $userIds = [];
+        $students = $query->get(['id', 'user_id']);
+        $studentIds = $students->pluck('id')->all();
+        $userIds = $students->pluck('user_id')->filter()->all();
 
-        foreach ($students as $student) {
-            if (!empty($student->user_id)) {
-                $userIds[] = $student->user_id;
-            }
-            if ($includeParents && $student->parents) {
-                foreach ($student->parents as $p) {
-                    if (!empty($p->user_id)) {
-                        $userIds[] = $p->user_id;
-                    }
-                }
+        if ($includeParents && !empty($studentIds)) {
+            $guardianEmails = StudentParent::whereIn('student_id', $studentIds)
+                ->whereNotNull('guardian_email')
+                ->where('guardian_email', '!=', '')
+                ->pluck('guardian_email')
+                ->unique()
+                ->all();
+
+            if (!empty($guardianEmails)) {
+                $parentUserIds = User::whereIn('email', $guardianEmails)->pluck('id')->all();
+                $userIds = array_merge($userIds, $parentUserIds);
             }
         }
 
-        $userIds = array_unique(array_filter($userIds));
+        if ($includeTeachers) {
+            $teacherQuery = ClassTeacher::where('class_id', $classId);
+            if (!empty($sectionId)) {
+                $teacherQuery->where(function ($q) use ($sectionId) {
+                    $q->where('section_id', $sectionId)->orWhereNull('section_id');
+                });
+            }
+            $teacherIds = $teacherQuery->pluck('teacher_id')->filter()->unique()->all();
+            if (!empty($teacherIds)) {
+                $staffUserIds = Staff::whereIn('id', $teacherIds)->whereNotNull('user_id')->pluck('user_id')->all();
+                $userIds = array_merge($userIds, $staffUserIds);
+            }
+        }
+
         return self::sendToUsers($userIds, $title, $body, $data, $type, $senderId);
     }
 
@@ -146,8 +232,27 @@ class PushNotificationService
      */
     public static function sendBroadcast(string $title, string $body, array $data = [], string $type = 'broadcast', $senderId = null): int
     {
-        $allUserIds = User::where('is_active', true)->orWhereNull('is_active')->pluck('id')->toArray();
+        $allUserIds = User::where('is_active', true)->orWhereNull('is_active')->pluck('id')->all();
         return self::sendToUsers($allUserIds, $title, $body, $data, $type, $senderId);
+    }
+
+    /**
+     * Dispatch FCM push after HTTP response (non-blocking) or immediately in CLI/cron.
+     */
+    private static function dispatchFcm(array $tokens, string $title, string $body, array $data, string $type): void
+    {
+        if (app()->runningInConsole() || app()->runningUnitTests()) {
+            self::sendFcmNotification($tokens, $title, $body, $data, $type);
+            return;
+        }
+
+        app()->terminating(function () use ($tokens, $title, $body, $data, $type) {
+            try {
+                self::sendFcmNotification($tokens, $title, $body, $data, $type);
+            } catch (\Throwable $e) {
+                Log::warning('Deferred FCM dispatch error: ' . $e->getMessage());
+            }
+        });
     }
 
     /**
@@ -160,20 +265,17 @@ class PushNotificationService
             return ['success' => false, 'message' => 'No device tokens provided'];
         }
 
-        // 1. Check for Modern Firebase V1 Service Account Credentials
         $credentialsPath = self::getCredentialsPath();
 
         if ($credentialsPath && file_exists($credentialsPath)) {
             return self::sendViaFcmV1($tokens, $title, $body, $data, $type, $credentialsPath);
         }
 
-        // 2. Fallback to Legacy FCM Server Key
         $serverKey = env('FCM_SERVER_KEY');
         if (!empty($serverKey)) {
             return self::sendViaLegacyFcm($tokens, $title, $body, $data, $type, $serverKey);
         }
 
-        // 3. Fallback: Simulation mode
         Log::info("FCM Notification simulated (No Firebase credentials configured): '{$title}' to " . count($tokens) . " devices.");
         return [
             'success'     => true,
@@ -184,7 +286,7 @@ class PushNotificationService
     }
 
     /**
-     * Send via Firebase Cloud Messaging API (V1)
+     * Send via Firebase Cloud Messaging API (V1) using concurrent Http::pool chunks
      */
     private static function sendViaFcmV1(array $tokens, string $title, string $body, array $data, string $type, string $credentialsPath): array
     {
@@ -202,59 +304,70 @@ class PushNotificationService
         }
 
         $url = "https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send";
-        $results = [];
         $successCount = 0;
         $failCount = 0;
+        $badTokens = [];
 
-        // Stringify all data payload values as required by FCM v1
-        $stringData = ['title' => (string)$title, 'body' => (string)$body, 'type' => (string)$type];
+        $stringData = ['title' => (string) $title, 'body' => (string) $body, 'type' => (string) $type];
         foreach ($data as $k => $v) {
-            $stringData[(string)$k] = is_scalar($v) ? (string)$v : json_encode($v);
+            $stringData[(string) $k] = is_scalar($v) ? (string) $v : json_encode($v);
         }
 
-        foreach ($tokens as $token) {
-            $payload = [
-                'message' => [
-                    'token'        => $token,
-                    'notification' => [
-                        'title' => $title,
-                        'body'  => $body,
-                    ],
-                    'data' => $stringData,
-                    'android' => [
-                        'priority'     => 'high',
-                        'notification' => [
-                            'sound'        => 'default',
-                            'click_action' => 'FLUTTER_NOTIFICATION_CLICK',
+        foreach (array_chunk($tokens, 25) as $chunk) {
+            $responses = Http::pool(function (Pool $pool) use ($chunk, $url, $accessToken, $title, $body, $stringData) {
+                $requests = [];
+                foreach ($chunk as $idx => $token) {
+                    $payload = [
+                        'message' => [
+                            'token'        => $token,
+                            'notification' => [
+                                'title' => $title,
+                                'body'  => $body,
+                            ],
+                            'data'    => $stringData,
+                            'android' => [
+                                'priority'     => 'high',
+                                'notification' => [
+                                    'sound'        => 'default',
+                                    'click_action' => 'FLUTTER_NOTIFICATION_CLICK',
+                                ]
+                            ]
                         ]
-                    ]
-                ]
-            ];
+                    ];
 
-            try {
-                $response = Http::withHeaders([
-                    'Authorization' => "Bearer {$accessToken}",
-                    'Content-Type'  => 'application/json',
-                ])->timeout(10)->post($url, $payload);
+                    $requests[] = $pool->as((string) $idx)
+                        ->withHeaders([
+                            'Authorization' => "Bearer {$accessToken}",
+                            'Content-Type'  => 'application/json',
+                        ])
+                        ->timeout(8)
+                        ->post($url, $payload);
+                }
+                return $requests;
+            });
 
+            foreach ($chunk as $idx => $token) {
+                $response = $responses[(string) $idx] ?? null;
+                if (!$response || $response instanceof \Throwable) {
+                    $failCount++;
+                    continue;
+                }
                 if ($response->successful()) {
                     $successCount++;
                 } else {
                     $failCount++;
                     $resJson = $response->json();
                     $errorStatus = $resJson['error']['status'] ?? null;
-
-                    // Auto-delete stale/unregistered tokens
-                    if (in_array($errorStatus, ['UNREGISTERED', 'INVALID_ARGUMENT'])) {
-                        DeviceToken::where('token', $token)->delete();
-                        Log::info("Removed invalid FCM token: {$token}");
+                    if (in_array($errorStatus, ['UNREGISTERED', 'INVALID_ARGUMENT'], true)) {
+                        $badTokens[] = $token;
                     }
                 }
-                $results[] = $response->json();
-            } catch (\Throwable $e) {
-                $failCount++;
-                Log::error("FCM v1 send error for token {$token}: " . $e->getMessage());
             }
+        }
+
+        if (!empty($badTokens)) {
+            DeviceToken::whereIn('token', $badTokens)->delete();
+            Log::info('Removed ' . count($badTokens) . ' invalid FCM tokens.');
         }
 
         return [
@@ -296,16 +409,18 @@ class PushNotificationService
 
             $result = $response->json();
 
-            // Auto-clean invalid or unregistered device tokens
             if (!empty($result['results']) && is_array($result['results'])) {
+                $badTokens = [];
                 foreach ($result['results'] as $index => $item) {
                     if (isset($item['error']) && in_array($item['error'], ['NotRegistered', 'InvalidRegistration', 'MismatchSenderId'])) {
                         $badToken = $tokens[$index] ?? null;
                         if ($badToken) {
-                            DeviceToken::where('token', $badToken)->delete();
-                            Log::info("Removed stale FCM device token: {$badToken}");
+                            $badTokens[] = $badToken;
                         }
                     }
+                }
+                if (!empty($badTokens)) {
+                    DeviceToken::whereIn('token', $badTokens)->delete();
                 }
             }
 

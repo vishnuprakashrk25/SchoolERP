@@ -627,6 +627,14 @@ class StaffAttendanceController extends Controller
         );
         $item->load('staff');
 
+        \App\Services\ErpNotificationService::notifyAdmins(
+            'Staff Attendance Recorded',
+            ($item->staff?->full_name ?: 'Staff') . " marked as {$item->status} on {$item->date}.",
+            ['staff_attendance_id' => $item->id, 'status' => $item->status, 'date' => $item->date],
+            'staff_attendance',
+            $item->staff?->user_id ? [$item->staff->user_id] : []
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Staff attendance saved successfully',
@@ -708,6 +716,15 @@ class StaffAttendanceController extends Controller
         }
         $item->update($request->all());
         $item->load('staff');
+
+        \App\Services\ErpNotificationService::notifyAdmins(
+            'Staff Attendance Updated',
+            ($item->staff?->full_name ?: 'Staff') . " attendance updated to {$item->status} on {$item->date}.",
+            ['staff_attendance_id' => $item->id, 'status' => $item->status, 'date' => $item->date],
+            'staff_attendance',
+            $item->staff?->user_id ? [$item->staff->user_id] : []
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Updated',

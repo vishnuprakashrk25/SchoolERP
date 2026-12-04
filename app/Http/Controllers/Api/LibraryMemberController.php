@@ -193,6 +193,19 @@ class LibraryMemberController extends Controller
             'status'      => true,
         ]);
 
+        $extraUsers = $userId ? [$userId] : [];
+        if ($studentId) {
+            $extraUsers = array_merge($extraUsers, \App\Services\ErpNotificationService::resolveParentUserIdsForStudents([$studentId]));
+        }
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Librarian'],
+            'Library Membership Created',
+            "Library membership created for {$name} ({$memberType}).",
+            ['type' => 'library_member', 'id' => $item->id],
+            'library',
+            $extraUsers
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Library member added successfully',

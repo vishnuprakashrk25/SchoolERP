@@ -120,6 +120,14 @@ class AdmissionQueryController extends Controller
 
         $query = AdmissionQuery::create($data);
 
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Receptionist'],
+            'New Admission Inquiry',
+            "New admission inquiry from {$query->name} ({$query->phone}).",
+            ['type' => 'admission_query', 'id' => $query->id],
+            'front_office'
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Admission inquiry created successfully',
@@ -229,6 +237,14 @@ class AdmissionQueryController extends Controller
         }
 
         $query->update($data);
+
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Receptionist'],
+            'Admission Inquiry Updated',
+            "Admission inquiry for {$query->name} updated.",
+            ['type' => 'admission_query', 'id' => $query->id],
+            'front_office'
+        );
 
         return response()->json([
             'success' => true,

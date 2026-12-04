@@ -514,6 +514,15 @@ class RoleController extends Controller
             app()[PermissionRegistrar::class]->forgetCachedPermissions();
             Cache::forget('permissions_ordered_list');
 
+            \App\Services\ErpNotificationService::notifyRoles(
+                ['Super Admin'],
+                'User Permissions Updated',
+                "Permissions updated for {$user->name} (role: {$role->name}).",
+                ['type' => 'user_permissions', 'user_id' => $user->id, 'role' => $role->name],
+                'security',
+                [$user->id]
+            );
+
             return response()->json([
                 'success' => true,
                 'message' => "Permissions successfully assigned to user '{$user->name}' for role '{$role->name}'",
@@ -528,6 +537,14 @@ class RoleController extends Controller
         $role->syncPermissions($request->permissions);
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
         Cache::forget('permissions_ordered_list');
+
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Super Admin', $role->name],
+            'Role Permissions Updated',
+            "Permissions for role '{$role->name}' have been updated.",
+            ['type' => 'role_permissions', 'role_id' => $role->id, 'role' => $role->name],
+            'security'
+        );
 
         return response()->json([
             'success' => true,
@@ -753,6 +770,15 @@ class RoleController extends Controller
         $user->syncRoles($request->roles);
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Super Admin'],
+            'User Roles Updated',
+            "Roles updated for {$user->name}: " . implode(', ', $request->roles) . ".",
+            ['type' => 'user_roles', 'user_id' => $user->id],
+            'security',
+            [$user->id]
+        );
+
         return response()->json([
             'success' => true,
             'message' => "Roles assigned successfully to user '{$user->name}'",
@@ -807,6 +833,15 @@ class RoleController extends Controller
 
         $user->syncPermissions($request->permissions);
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
+
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Super Admin'],
+            'User Permissions Updated',
+            "Direct permissions updated for {$user->name}.",
+            ['type' => 'user_permissions', 'user_id' => $user->id],
+            'security',
+            [$user->id]
+        );
 
         return response()->json([
             'success' => true,

@@ -292,6 +292,16 @@ class LessonPlanController extends Controller
 
             DB::commit();
 
+            if ($lessonPlan->status === 'Under Review') {
+                \App\Services\ErpNotificationService::notifyRoles(
+                    ['principal', 'hod', 'admin', 'super-admin'],
+                    'Lesson Plan Submitted for Review',
+                    "{$lessonPlan->teacher_name} submitted '{$lessonPlan->title}' for review.",
+                    ['lesson_plan_id' => $lessonPlan->id],
+                    'lesson_plan_submitted'
+                );
+            }
+
             return response()->json([
                 'success' => true,
                 'data'    => $lessonPlan->load(['schedules', 'teacher', 'subject', 'class', 'section']),
@@ -426,6 +436,16 @@ class LessonPlanController extends Controller
             }
 
             DB::commit();
+
+            if ($plan->status === 'Under Review') {
+                \App\Services\ErpNotificationService::notifyRoles(
+                    ['principal', 'hod', 'admin', 'super-admin'],
+                    'Lesson Plan Updated for Review',
+                    "{$plan->teacher_name} updated '{$plan->title}' for review.",
+                    ['lesson_plan_id' => $plan->id],
+                    'lesson_plan_updated'
+                );
+            }
 
             return response()->json([
                 'success' => true,
@@ -585,6 +605,16 @@ class LessonPlanController extends Controller
         $plan->reviewed_by = auth()->id();
         $plan->reviewed_at = now();
         $plan->save();
+
+        if ($plan->teacher && $plan->teacher->user_id) {
+            \App\Services\ErpNotificationService::notifyUser(
+                $plan->teacher->user_id,
+                "Lesson Plan {$request->action}",
+                "Your lesson plan '{$plan->title}' is marked as {$request->action}." . ($request->remarks ? " Remarks: {$request->remarks}" : ''),
+                ['lesson_plan_id' => $plan->id, 'status' => $request->action],
+                'lesson_plan_reviewed'
+            );
+        }
 
         return response()->json([
             'success' => true,

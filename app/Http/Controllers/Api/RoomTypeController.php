@@ -104,6 +104,14 @@ class RoomTypeController extends Controller
 
         $item = RoomType::create($data);
 
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Warden'],
+            'Room Type Created',
+            "Hostel room type '{$item->name}' has been created.",
+            ['type' => 'room_type', 'id' => $item->id],
+            'hostel'
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Room Type created successfully',
@@ -167,6 +175,14 @@ class RoomTypeController extends Controller
         }
 
         $item->update($request->only(['name', 'description']));
+
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Warden'],
+            'Room Type Updated',
+            "Hostel room type '{$item->name}' has been updated.",
+            ['type' => 'room_type', 'id' => $item->id],
+            'hostel'
+        );
 
         return response()->json([
             'success' => true,

@@ -224,6 +224,18 @@ class HomeworkController extends Controller
             'submissions as evaluated_count' => fn ($q) => $q->whereIn('status', ['evaluated', 'completed'])->whereNotNull('marks')
         ]);
 
+        \App\Services\ErpNotificationService::notifyClassSection(
+            $homework->class_id,
+            $homework->section_id,
+            'New Homework Assigned',
+            ($homework->subject?->name ? "{$homework->subject->name}: " : '') . ($homework->title ?? 'Homework') . ($homework->submission_date ? " (Due: {$homework->submission_date})" : ''),
+            ['homework_id' => $homework->id],
+            'homework_created',
+            true,
+            false,
+            false
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Homework created successfully',
@@ -337,6 +349,18 @@ class HomeworkController extends Controller
             'submissions',
             'submissions as evaluated_count' => fn ($q) => $q->whereIn('status', ['evaluated', 'completed'])->whereNotNull('marks')
         ]);
+
+        \App\Services\ErpNotificationService::notifyClassSection(
+            $homework->class_id,
+            $homework->section_id,
+            'Homework Updated',
+            ($homework->subject?->name ? "{$homework->subject->name}: " : '') . ($homework->title ?? 'Homework') . ($homework->submission_date ? " (Due: {$homework->submission_date})" : ''),
+            ['homework_id' => $homework->id],
+            'homework_updated',
+            true,
+            false,
+            false
+        );
 
         return response()->json([
             'success' => true,
@@ -689,6 +713,19 @@ class HomeworkController extends Controller
             'evaluation_date' => now()->format('Y-m-d'),
             'evaluated_by'    => auth()->id(),
         ]);
+
+        $student = \App\Models\Student::find($submission->student_id);
+        \App\Services\ErpNotificationService::notifyStudent(
+            $student,
+            'Homework Evaluated',
+            "Your homework '{$homework->title}' has been evaluated" . ($submission->marks !== null ? " (Marks: {$submission->marks})" : '') . '.',
+            ['homework_id' => $homework->id, 'submission_id' => $submission->id],
+            'homework_evaluated',
+            true,
+            true,
+            false,
+            false
+        );
 
         return response()->json([
             'success' => true,

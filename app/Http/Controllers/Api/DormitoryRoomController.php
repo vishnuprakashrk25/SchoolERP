@@ -148,6 +148,14 @@ class DormitoryRoomController extends Controller
         $item = DormitoryRoom::create($data);
         $item->load(['dormitory', 'roomType']);
 
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Warden'],
+            'Dormitory Room Created',
+            "Dormitory room '{$item->room_number}' has been created.",
+            ['type' => 'dormitory_room', 'id' => $item->id],
+            'hostel'
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Dormitory Room created successfully',
@@ -233,6 +241,22 @@ class DormitoryRoomController extends Controller
 
         $item->update($data);
         $item->load(['dormitory', 'roomType']);
+
+        $extraUsers = [];
+        try {
+            $students = \App\Models\Student::where('dormitory_room_id', $item->id)->get(['id', 'user_id']);
+            if ($students->isNotEmpty()) {
+                $extraUsers = $students->pluck('user_id')->filter()->all();
+            }
+        } catch (\Throwable $e) {}
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Warden'],
+            'Dormitory Room Updated',
+            "Dormitory room '{$item->room_number}' has been updated.",
+            ['type' => 'dormitory_room', 'id' => $item->id],
+            'hostel',
+            $extraUsers
+        );
 
         return response()->json([
             'success' => true,

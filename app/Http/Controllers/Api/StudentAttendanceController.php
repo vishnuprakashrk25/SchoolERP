@@ -399,6 +399,20 @@ class StudentAttendanceController extends Controller
 
         $item->load(['student', 'class', 'section', 'academicYear']);
 
+        $statusStr = strtolower((string) $item->status);
+        $isAlert = in_array($statusStr, ['absent', 'late', 'half day', 'half_day'], true);
+        \App\Services\ErpNotificationService::notifyStudent(
+            $item->student,
+            $isAlert ? 'Student Attendance Alert' : 'Student Attendance Marked',
+            ($item->student?->full_name ?: 'Student') . " marked as {$item->status} on {$item->date}.",
+            ['attendance_id' => $item->id, 'status' => $item->status, 'date' => $item->date],
+            'student_attendance',
+            false,
+            $isAlert,
+            false,
+            true
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Attendance saved successfully',
@@ -499,6 +513,20 @@ class StudentAttendanceController extends Controller
         $updateData = $request->only(['student_id', 'class_id', 'section_id', 'academic_year_id', 'date', 'status', 'note']);
         $item->update($this->filterAttendanceData($updateData));
         $item->load(['student', 'class', 'section', 'academicYear']);
+
+        $statusStr = strtolower((string) $item->status);
+        $isAlert = in_array($statusStr, ['absent', 'late', 'half day', 'half_day'], true);
+        \App\Services\ErpNotificationService::notifyStudent(
+            $item->student,
+            $isAlert ? 'Student Attendance Alert' : 'Student Attendance Updated',
+            ($item->student?->full_name ?: 'Student') . " attendance updated to {$item->status} on {$item->date}.",
+            ['attendance_id' => $item->id, 'status' => $item->status, 'date' => $item->date],
+            'student_attendance',
+            false,
+            $isAlert,
+            false,
+            true
+        );
 
         return response()->json([
             'success' => true,

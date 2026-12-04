@@ -175,6 +175,16 @@ class StudentParentController extends Controller
         }
 
         $item = StudentParent::create($request->all());
+
+        $parentUsers = \App\Services\ErpNotificationService::resolveParentUserIdsForStudents([$item->student_id]);
+        \App\Services\ErpNotificationService::notifyAdmins(
+            'Parent Account Created',
+            'Parent/guardian record has been added for student #' . $item->student_id . '.',
+            ['student_id' => $item->student_id, 'student_parent_id' => $item->id],
+            'parent_created',
+            $parentUsers
+        );
+
         return response()->json([
             'success' => true,
             'data' => $item
@@ -336,6 +346,16 @@ class StudentParentController extends Controller
         }
 
         $item->update($request->all());
+
+        $parentUsers = \App\Services\ErpNotificationService::resolveParentUserIdsForStudents([$item->student_id]);
+        \App\Services\ErpNotificationService::notifyAdmins(
+            'Parent Record Updated',
+            'Parent/guardian details have been updated for student #' . $item->student_id . '.',
+            ['student_id' => $item->student_id, 'student_parent_id' => $item->id],
+            'parent_updated',
+            $parentUsers
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Updated',

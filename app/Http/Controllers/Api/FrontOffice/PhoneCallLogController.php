@@ -74,6 +74,14 @@ class PhoneCallLogController extends Controller
 
         $log = PhoneCallLog::create($data);
 
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Receptionist'],
+            'Phone Call Logged',
+            "Phone call logged for {$log->name} ({$log->phone}).",
+            ['type' => 'phone_call_log', 'id' => $log->id],
+            'front_office'
+        );
+
         return response()->json(['success' => true, 'data' => $log], 201);
     }
 
@@ -130,6 +138,15 @@ class PhoneCallLogController extends Controller
             $data['next_follow_up_date'] = $data['follow_up_date'];
         }
         $log->update($data);
+
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Receptionist'],
+            'Phone Call Log Updated',
+            "Phone call log for {$log->name} ({$log->phone}) updated.",
+            ['type' => 'phone_call_log', 'id' => $log->id],
+            'front_office'
+        );
+
         return response()->json(['success' => true, 'message' => 'Phone call log updated successfully', 'data' => $log]);
     }
 

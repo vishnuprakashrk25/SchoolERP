@@ -130,6 +130,24 @@ class VideoController extends Controller
         }
 
         $item = Video::create($request->all());
+        if (!empty($item->class_id)) {
+            \App\Services\ErpNotificationService::notifyClassSection(
+                $item->class_id,
+                $item->section_id,
+                'New Learning Video',
+                "New video '{$item->title}' uploaded.",
+                ['type' => 'video', 'id' => $item->id],
+                'academic'
+            );
+        } else {
+            \App\Services\ErpNotificationService::notifyRoles(
+                ['Student', 'Parent'],
+                'New Learning Video',
+                "New video '{$item->title}' uploaded.",
+                ['type' => 'video', 'id' => $item->id],
+                'academic'
+            );
+        }
         return response()->json([
             'success' => true,
             'data' => $item
@@ -283,6 +301,24 @@ class VideoController extends Controller
         }
 
         $item->update($request->all());
+        if (!empty($item->class_id)) {
+            \App\Services\ErpNotificationService::notifyClassSection(
+                $item->class_id,
+                $item->section_id,
+                'Learning Video Updated',
+                "Video '{$item->title}' updated.",
+                ['type' => 'video', 'id' => $item->id],
+                'academic'
+            );
+        } else {
+            \App\Services\ErpNotificationService::notifyRoles(
+                ['Student', 'Parent'],
+                'Learning Video Updated',
+                "Video '{$item->title}' updated.",
+                ['type' => 'video', 'id' => $item->id],
+                'academic'
+            );
+        }
         return response()->json([
             'success' => true,
             'message' => 'Updated',

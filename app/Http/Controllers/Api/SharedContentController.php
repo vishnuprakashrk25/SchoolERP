@@ -124,6 +124,16 @@ class SharedContentController extends Controller
         }
 
         $item = SharedContent::create($request->all());
+        $targetRoles = !empty($item->shared_with_role) && strtolower($item->shared_with_role) !== 'all'
+            ? [$item->shared_with_role]
+            : ['Student', 'Parent'];
+        \App\Services\ErpNotificationService::notifyRoles(
+            $targetRoles,
+            'New Shared Content',
+            'New content has been shared with you.',
+            ['type' => 'shared_content', 'id' => $item->id],
+            'academic'
+        );
         return response()->json([
             'success' => true,
             'data' => $item
@@ -271,6 +281,16 @@ class SharedContentController extends Controller
         }
 
         $item->update($request->all());
+        $targetRoles = !empty($item->shared_with_role) && strtolower($item->shared_with_role) !== 'all'
+            ? [$item->shared_with_role]
+            : ['Student', 'Parent'];
+        \App\Services\ErpNotificationService::notifyRoles(
+            $targetRoles,
+            'Shared Content Updated',
+            'Shared content has been updated.',
+            ['type' => 'shared_content', 'id' => $item->id],
+            'academic'
+        );
         return response()->json([
             'success' => true,
             'message' => 'Updated',

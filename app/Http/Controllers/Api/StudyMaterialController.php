@@ -134,6 +134,24 @@ class StudyMaterialController extends Controller
         }
 
         $item = StudyMaterial::create($request->all());
+        if (!empty($item->class_id)) {
+            \App\Services\ErpNotificationService::notifyClassSection(
+                $item->class_id,
+                $item->section_id,
+                'New Study Material',
+                "New study material '{$item->title}' uploaded.",
+                ['type' => 'study_material', 'id' => $item->id],
+                'academic'
+            );
+        } else {
+            \App\Services\ErpNotificationService::notifyRoles(
+                ['Student', 'Parent'],
+                'New Study Material',
+                "New study material '{$item->title}' uploaded.",
+                ['type' => 'study_material', 'id' => $item->id],
+                'academic'
+            );
+        }
         return response()->json([
             'success' => true,
             'data' => $item
@@ -291,6 +309,24 @@ class StudyMaterialController extends Controller
         }
 
         $item->update($request->all());
+        if (!empty($item->class_id)) {
+            \App\Services\ErpNotificationService::notifyClassSection(
+                $item->class_id,
+                $item->section_id,
+                'Study Material Updated',
+                "Study material '{$item->title}' updated.",
+                ['type' => 'study_material', 'id' => $item->id],
+                'academic'
+            );
+        } else {
+            \App\Services\ErpNotificationService::notifyRoles(
+                ['Student', 'Parent'],
+                'Study Material Updated',
+                "Study material '{$item->title}' updated.",
+                ['type' => 'study_material', 'id' => $item->id],
+                'academic'
+            );
+        }
         return response()->json([
             'success' => true,
             'message' => 'Updated',

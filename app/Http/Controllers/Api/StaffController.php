@@ -420,6 +420,14 @@ class StaffController extends Controller
             // Send welcome password reset / setup email
             AccountNotificationService::sendWelcomeResetEmail($user);
 
+            \App\Services\ErpNotificationService::notifyAdmins(
+                'New Staff Account Created',
+                ($item->full_name ?: 'A new staff member') . " joined as " . ($item->role ?: 'Staff') . ".",
+                ['staff_id' => $item->id],
+                'staff_created',
+                [$user->id]
+            );
+
             return response()->json([
                 'success' => true,
                 'data' => $item->load('user')
@@ -840,6 +848,14 @@ class StaffController extends Controller
                 }
             }
         }
+        \App\Services\ErpNotificationService::notifyAdmins(
+            'Staff Account Updated',
+            ($item->full_name ?: 'Staff') . "'s profile has been updated.",
+            ['staff_id' => $item->id],
+            'staff_updated',
+            $item->user_id ? [$item->user_id] : []
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Updated',
@@ -895,7 +911,18 @@ class StaffController extends Controller
         }
 
         $item = Staff::findOrFail($id);
+        $staffName = $item->full_name ?: 'Staff';
+        $staffUserId = $item->user_id;
         $item->delete();
+
+        \App\Services\ErpNotificationService::notifyAdmins(
+            'Staff Account Removed',
+            "{$staffName}'s staff account has been removed.",
+            ['staff_id' => $id],
+            'staff_deleted',
+            $staffUserId ? [$staffUserId] : []
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Deleted'
@@ -1080,6 +1107,13 @@ class StaffController extends Controller
             }
 
             DB::commit();
+
+            \App\Services\ErpNotificationService::notifyAdmins(
+                'Bulk Staff Import Completed',
+                count($createdStaffs) . ' staff accounts have been created in bulk.',
+                ['count' => count($createdStaffs)],
+                'staff_bulk_created'
+            );
 
             return response()->json([
                 'success' => true,

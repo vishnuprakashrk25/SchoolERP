@@ -170,6 +170,17 @@ class ExamScheduleController extends Controller
         $item = ExamSchedule::create($data);
         $item->load(['class', 'section', 'subject', 'teacher', 'exam']);
 
+        \App\Services\ErpNotificationService::notifyClassSection(
+            $item->class_id,
+            $item->section_id,
+            'Exam Schedule Published',
+            "Exam schedule for " . ($item->subject?->name ?? 'subject') . ($item->exam_date ? " on {$item->exam_date}" : '') . " has been published.",
+            ['type' => 'exam_schedule', 'id' => $item->id],
+            'exam',
+            true,
+            true
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Exam Schedule created successfully',
@@ -254,6 +265,25 @@ class ExamScheduleController extends Controller
             $saved[] = ExamSchedule::create($data);
         }
 
+        $notifiedGroups = [];
+        foreach ($saved as $sched) {
+            $key = $sched->class_id . ':' . ($sched->section_id ?? 'all');
+            if (isset($notifiedGroups[$key])) {
+                continue;
+            }
+            $notifiedGroups[$key] = true;
+            \App\Services\ErpNotificationService::notifyClassSection(
+                $sched->class_id,
+                $sched->section_id,
+                'Exam Schedule Published',
+                'Class exam schedule has been published/updated.',
+                ['type' => 'exam_schedule_bulk', 'class_id' => $sched->class_id, 'exam_id' => $sched->exam_id],
+                'exam',
+                true,
+                true
+            );
+        }
+
         return response()->json([
             'success' => true,
             'message' => count($saved) . ' Exam Schedule(s) saved successfully',
@@ -302,6 +332,17 @@ class ExamScheduleController extends Controller
         ]));
 
         $item->load(['class', 'section', 'subject', 'teacher', 'exam']);
+
+        \App\Services\ErpNotificationService::notifyClassSection(
+            $item->class_id,
+            $item->section_id,
+            'Exam Schedule Updated',
+            "Exam schedule for " . ($item->subject?->name ?? 'subject') . ($item->exam_date ? " on {$item->exam_date}" : '') . " has been updated.",
+            ['type' => 'exam_schedule', 'id' => $item->id],
+            'exam',
+            true,
+            true
+        );
 
         return response()->json([
             'success' => true,

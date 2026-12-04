@@ -152,6 +152,15 @@ class VehicleController extends Controller
         $vehicle = Vehicle::create($data);
         $vehicle->load('driver:id,first_name,last_name,full_name,phone');
 
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Driver'],
+            'Transport Vehicle Added',
+            "Vehicle '{$vehicle->vehicle_no}' has been added.",
+            ['type' => 'vehicle', 'id' => $vehicle->id],
+            'transport',
+            $vehicle->driver?->user_id ? [$vehicle->driver->user_id] : []
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Vehicle created successfully',
@@ -236,7 +245,16 @@ class VehicleController extends Controller
         }
 
         $vehicle->update($data);
-        $vehicle->load('driver:id,first_name,last_name,full_name,phone');
+        $vehicle->load('driver:id,first_name,last_name,full_name,phone,user_id');
+
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Driver'],
+            'Transport Vehicle Updated',
+            "Vehicle '{$vehicle->vehicle_no}' has been updated.",
+            ['type' => 'vehicle', 'id' => $vehicle->id],
+            'transport',
+            $vehicle->driver?->user_id ? [$vehicle->driver->user_id] : []
+        );
 
         return response()->json([
             'success' => true,

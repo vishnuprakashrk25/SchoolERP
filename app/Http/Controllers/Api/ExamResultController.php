@@ -54,6 +54,18 @@ class ExamResultController extends Controller
     public function store(SaveExamResultRequest $request)
     {
         $item = ExamResult::create($request->all());
+        $student = \App\Models\Student::find($item->student_id);
+        \App\Services\ErpNotificationService::notifyStudent(
+            $student,
+            'Exam Result Published',
+            'Your exam result has been published.',
+            ['type' => 'exam_result', 'id' => $item->id],
+            'exam',
+            true,
+            true,
+            false,
+            true
+        );
         return response()->json([
             'success' => true,
             'data' => $item
@@ -105,6 +117,18 @@ class ExamResultController extends Controller
     {
         $item = ExamResult::findOrFail($id);
         $item->update($request->all());
+        $student = \App\Models\Student::find($item->student_id);
+        \App\Services\ErpNotificationService::notifyStudent(
+            $student,
+            'Exam Result Updated',
+            'Your exam result has been updated.',
+            ['type' => 'exam_result', 'id' => $item->id],
+            'exam',
+            true,
+            true,
+            false,
+            true
+        );
         return response()->json([
             'success' => true,
             'message' => 'Updated',

@@ -128,6 +128,19 @@ class TimetableController extends Controller
             'subject:id,name,code',
             'teacher:id,first_name,last_name,full_name,staff_code,photo'
         ]);
+
+        \App\Services\ErpNotificationService::notifyClassSection(
+            $item->class_id,
+            $item->section_id,
+            'Timetable Scheduled',
+            ($item->class?->name ?? 'Class') . ' ' . ($item->section?->name ?? '') . " timetable updated ({$item->day}: {$item->start_time}-{$item->end_time}).",
+            ['timetable_id' => $item->id],
+            'timetable_created',
+            true,
+            true,
+            false
+        );
+
         return response()->json([
             'success' => true,
             'data' => $item
@@ -210,6 +223,19 @@ class TimetableController extends Controller
             'subject:id,name,code',
             'teacher:id,first_name,last_name,full_name,staff_code,photo'
         ]);
+
+        \App\Services\ErpNotificationService::notifyClassSection(
+            $item->class_id,
+            $item->section_id,
+            'Timetable Updated',
+            ($item->class?->name ?? 'Class') . ' ' . ($item->section?->name ?? '') . " timetable updated ({$item->day}: {$item->start_time}-{$item->end_time}).",
+            ['timetable_id' => $item->id],
+            'timetable_updated',
+            true,
+            true,
+            false
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Updated',

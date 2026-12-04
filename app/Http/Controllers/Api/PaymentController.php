@@ -267,6 +267,19 @@ class PaymentController extends Controller
                 $studentFee->recalculateSummary();
             }
 
+            $student = \App\Models\Student::find($payment->student_id);
+            \App\Services\ErpNotificationService::notifyStudent(
+                $student,
+                'Fee Payment Received',
+                "Payment of {$payment->amount_paid} received (Receipt: {$receiptNo}).",
+                ['payment_id' => $payment->id, 'receipt_no' => $receiptNo],
+                'payment_collected',
+                true,
+                true,
+                false,
+                true
+            );
+
             return response()->json([
                 'success' => true,
                 'message' => 'Payment collected and receipt generated successfully',
@@ -471,6 +484,19 @@ class PaymentController extends Controller
                 'reversed_by' => Auth::id(),
             ]);
         });
+
+        $student = \App\Models\Student::find($payment->student_id);
+        \App\Services\ErpNotificationService::notifyStudent(
+            $student,
+            'Fee Payment Reversed',
+            "Payment #{$payment->payment_no} was reversed. Reason: " . ($request->reversal_reason ?? 'N/A'),
+            ['payment_id' => $payment->id],
+            'payment_reversed',
+            true,
+            true,
+            false,
+            true
+        );
 
         return response()->json([
             'success' => true,

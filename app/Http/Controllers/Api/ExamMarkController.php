@@ -257,6 +257,25 @@ class ExamMarkController extends Controller
             $saved[] = $record;
         }
 
+        $studentIds = collect($saved)->pluck('student_id')->unique()->values()->all();
+        if (!empty($studentIds)) {
+            $studentUsers = \App\Models\Student::whereIn('id', $studentIds)->whereNotNull('user_id')->pluck('user_id')->all();
+            $parentUsers = \App\Services\ErpNotificationService::resolveParentUserIdsForStudents($studentIds);
+            \App\Services\ErpNotificationService::notifyUsers(
+                array_merge($studentUsers, $parentUsers),
+                'Exam Marks Published',
+                'Exam marks have been published/updated.',
+                ['type' => 'exam_marks', 'exam_id' => $examId, 'class_id' => $classId, 'subject_id' => $subjectId],
+                'exam'
+            );
+        }
+        \App\Services\ErpNotificationService::notifyAdmins(
+            'Exam Marks Saved',
+            count($saved) . ' exam mark record(s) saved.',
+            ['type' => 'exam_marks', 'exam_id' => $examId, 'class_id' => $classId, 'subject_id' => $subjectId],
+            'exam'
+        );
+
         return response()->json([
             'success' => true,
             'message' => count($saved) . ' Mark record(s) saved successfully',

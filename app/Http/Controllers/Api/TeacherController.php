@@ -153,6 +153,14 @@ class TeacherController extends Controller
             // Send welcome password reset / setup email
             AccountNotificationService::sendWelcomeResetEmail($user);
 
+            \App\Services\ErpNotificationService::notifyAdmins(
+                'New Teacher Added',
+                "{$teacher->full_name} has been added as a teacher.",
+                ['teacher_id' => $teacher->id],
+                'teacher_created',
+                [$user->id]
+            );
+
             return response()->json([
                 'success' => true,
                 'message' => 'Teacher created successfully',
@@ -282,6 +290,14 @@ class TeacherController extends Controller
             }
         });
 
+        \App\Services\ErpNotificationService::notifyAdmins(
+            'Teacher Profile Updated',
+            "{$teacher->full_name}'s teacher profile has been updated.",
+            ['teacher_id' => $teacher->id],
+            'teacher_updated',
+            $teacher->user_id ? [$teacher->user_id] : []
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Teacher updated successfully',
@@ -304,12 +320,23 @@ class TeacherController extends Controller
     {
         $teacher = Teacher::findOrFail($id);
         
+        $teacherName = $teacher->full_name ?? $teacher->name ?? 'Teacher';
+        $teacherUserId = $teacher->user_id;
+
         DB::transaction(function () use ($teacher) {
             if ($teacher->user) {
                 $teacher->user()->delete();
             }
             $teacher->delete();
         });
+
+        \App\Services\ErpNotificationService::notifyAdmins(
+            'Teacher Removed',
+            "{$teacherName}'s teacher profile has been removed.",
+            ['teacher_id' => $id],
+            'teacher_deleted',
+            $teacherUserId ? [$teacherUserId] : []
+        );
 
         return response()->json([
             'success' => true,

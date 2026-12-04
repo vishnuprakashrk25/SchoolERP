@@ -205,8 +205,26 @@ class BookIssueController extends Controller
             $issue->load([
                 'book:id,title,book_no,isbn_no,author_name,subject_id,category_id',
                 'book.subject:id,name',
-                'member:id,name,member_type,member_id,email,phone',
+                'member:id,name,member_type,member_id,user_id,student_id,email,phone',
             ]);
+
+            $memberUsers = [];
+            if ($issue->member?->user_id) {
+                $memberUsers[] = $issue->member->user_id;
+            }
+            if ($issue->member?->student_id) {
+                $memberUsers = array_merge($memberUsers, \App\Services\ErpNotificationService::resolveParentUserIdsForStudents([$issue->member->student_id]));
+            }
+            $bookTitle = $issue->book?->title ?? 'Book';
+            $dueInfo = $issue->due_date ? " Due: {$issue->due_date}." : '';
+            \App\Services\ErpNotificationService::notifyRoles(
+                ['Admin', 'Super Admin', 'Librarian'],
+                'Book Issued',
+                "Book '{$bookTitle}' issued to " . ($issue->member?->name ?? 'member') . ".{$dueInfo}",
+                ['type' => 'book_issue', 'id' => $issue->id],
+                'library',
+                $memberUsers
+            );
 
             return response()->json([
                 'success' => true,
@@ -272,6 +290,24 @@ class BookIssueController extends Controller
             }
 
             DB::commit();
+
+            $issue->load(['book:id,title', 'member:id,name,user_id,student_id']);
+            $memberUsers = [];
+            if ($issue->member?->user_id) {
+                $memberUsers[] = $issue->member->user_id;
+            }
+            if ($issue->member?->student_id) {
+                $memberUsers = array_merge($memberUsers, \App\Services\ErpNotificationService::resolveParentUserIdsForStudents([$issue->member->student_id]));
+            }
+            $bookTitle = $issue->book?->title ?? 'Book';
+            \App\Services\ErpNotificationService::notifyRoles(
+                ['Admin', 'Super Admin', 'Librarian'],
+                'Book Returned',
+                "Book '{$bookTitle}' returned by " . ($issue->member?->name ?? 'member') . " on {$returnDate}.",
+                ['type' => 'book_return', 'id' => $issue->id],
+                'library',
+                $memberUsers
+            );
 
             return response()->json([
                 'success' => true,

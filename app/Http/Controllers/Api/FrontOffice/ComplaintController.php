@@ -65,6 +65,14 @@ class ComplaintController extends Controller
 
         $complaint = Complaint::create($request->all());
 
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Receptionist'],
+            'New Front Office Complaint',
+            "Complaint logged by {$complaint->name} ({$complaint->phone}).",
+            ['type' => 'complaint', 'id' => $complaint->id],
+            'front_office'
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Complaint logged successfully',
@@ -118,6 +126,14 @@ class ComplaintController extends Controller
     {
         $complaint = Complaint::findOrFail($id);
         $complaint->update($request->all());
+
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Receptionist'],
+            'Complaint Updated',
+            "Complaint #{$complaint->id} ({$complaint->name}) status/details updated.",
+            ['type' => 'complaint', 'id' => $complaint->id],
+            'front_office'
+        );
 
         return response()->json([
             'success' => true,

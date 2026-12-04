@@ -123,6 +123,26 @@ class AssignVehicleController extends Controller
             $saved[] = $item;
         }
 
+        $routeTitle = $saved[0]->route?->title ?? "Route #{$routeId}";
+        $extraUsers = [];
+        try {
+            $students = \App\Models\Student::where('route_id', $routeId)->get(['id', 'user_id']);
+            if ($students->isNotEmpty()) {
+                $extraUsers = array_merge(
+                    $students->pluck('user_id')->filter()->all(),
+                    \App\Services\ErpNotificationService::resolveParentUserIdsForStudents($students->pluck('id')->all())
+                );
+            }
+        } catch (\Throwable $e) {}
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Driver'],
+            'Vehicle Assigned to Route',
+            "Vehicle assigned to route '{$routeTitle}'.",
+            ['type' => 'assign_vehicle', 'route_id' => $routeId],
+            'transport',
+            $extraUsers
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Vehicle assigned to route successfully',
@@ -186,6 +206,25 @@ class AssignVehicleController extends Controller
 
         $item->update($request->only(['route_id', 'vehicle_id']));
         $item->load(['route', 'vehicle']);
+
+        $extraUsers = [];
+        try {
+            $students = \App\Models\Student::where('route_id', $item->route_id)->get(['id', 'user_id']);
+            if ($students->isNotEmpty()) {
+                $extraUsers = array_merge(
+                    $students->pluck('user_id')->filter()->all(),
+                    \App\Services\ErpNotificationService::resolveParentUserIdsForStudents($students->pluck('id')->all())
+                );
+            }
+        } catch (\Throwable $e) {}
+        \App\Services\ErpNotificationService::notifyRoles(
+            ['Admin', 'Super Admin', 'Driver'],
+            'Vehicle Assignment Updated',
+            "Vehicle assignment for route '" . ($item->route?->title ?? $item->route_id) . "' updated.",
+            ['type' => 'assign_vehicle', 'id' => $item->id],
+            'transport',
+            $extraUsers
+        );
 
         return response()->json([
             'success' => true,

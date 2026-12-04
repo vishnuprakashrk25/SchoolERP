@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Event;
+use App\Services\ErpNotificationService;
+use App\Services\PushNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Spatie\Permission\Models\Role;
@@ -278,6 +280,8 @@ class EventController extends Controller
             }
         }
 
+        $this->notifyEvent($event, 'New Event Scheduled', "{$event->title} on " . ($event->start_date?->format('d M Y, h:i A') ?? ''), 'event_created');
+
         return response()->json([
             'success' => true,
             'message' => 'Event created successfully',
@@ -404,6 +408,8 @@ class EventController extends Controller
             }
         }
 
+        $this->notifyEvent($event->fresh(), 'Event Updated', "{$event->title} has been updated.", 'event_updated');
+
         return response()->json([
             'success' => true,
             'message' => 'Event updated successfully',
@@ -440,11 +446,31 @@ class EventController extends Controller
             }
         }
 
+        $eventSnapshot = clone $event;
         $event->delete();
+
+        $this->notifyEvent($eventSnapshot, 'Event Cancelled', "{$eventSnapshot->title} has been cancelled.", 'event_cancelled');
 
         return response()->json([
             'success' => true,
             'message' => 'Event deleted successfully'
         ]);
+    }
+
+    private function notifyEvent(Event $event, string $title, string $body, string $type): void
+    {
+        $roles = array_map('strtolower', $event->roles ?? []);
+        $data = ['event_id' => $event->id, 'title' => $event->title];
+
+        if (empty($roles) || in_array('all', $roles, true)) {
+            try {
+                PushNotificationService::sendBroadcast($title, $body, $data, $type, auth()->id());
+            } catch (\Throwable $e) {
+                \Log::warning('Event broadcast notification failed: ' . $e->getMessage());
+            }
+            return;
+        }
+
+        ErpNotificationService::notifyRoles($event->roles ?? [], $title, $body, $data, $type);
     }
 }

@@ -146,6 +146,14 @@ class AssignmentController extends Controller
         }
 
         $item = Assignment::create($request->all());
+        \App\Services\ErpNotificationService::notifyClassSection(
+            $item->class_id,
+            $item->section_id,
+            'New Assignment Posted',
+            "Assignment '{$item->title}' posted (Due: {$item->submission_date}).",
+            ['type' => 'assignment', 'id' => $item->id],
+            'academic'
+        );
         return response()->json([
             'success' => true,
             'data' => $item
@@ -315,6 +323,14 @@ class AssignmentController extends Controller
         }
 
         $item->update($request->all());
+        \App\Services\ErpNotificationService::notifyClassSection(
+            $item->class_id,
+            $item->section_id,
+            'Assignment Updated',
+            "Assignment '{$item->title}' updated (Due: {$item->submission_date}).",
+            ['type' => 'assignment', 'id' => $item->id],
+            'academic'
+        );
         return response()->json([
             'success' => true,
             'message' => 'Updated',

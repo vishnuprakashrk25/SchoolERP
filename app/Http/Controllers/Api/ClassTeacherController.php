@@ -92,6 +92,15 @@ class ClassTeacherController extends Controller
                 ]);
             }
 
+            $teacherUserIds = \App\Models\Staff::whereIn('id', $request->teacher_ids)->whereNotNull('user_id')->pluck('user_id')->all();
+            \App\Services\ErpNotificationService::notifyAdmins(
+                'Class Teacher Assigned',
+                'You have been assigned as class teacher for class #' . $request->class_id . '.',
+                ['class_id' => $request->class_id, 'section_id' => $request->section_id],
+                'class_teacher_assigned',
+                $teacherUserIds
+            );
+
             return response()->json([
                 'success' => true,
                 'message' => 'Teachers assigned to class successfully'
@@ -308,6 +317,9 @@ class ClassTeacherController extends Controller
             ], 404);
         }
 
+        $teacherUserId = \App\Models\Staff::where('id', $assignment->teacher_id)->value('user_id');
+        $classId = $assignment->class_id;
+
         try {
             $assignment->delete();
         } catch (\Illuminate\Database\QueryException $e) {
@@ -318,6 +330,14 @@ class ClassTeacherController extends Controller
                 throw $e;
             }
         }
+
+        \App\Services\ErpNotificationService::notifyAdmins(
+            'Class Teacher Removed',
+            "Class teacher assignment removed for class #{$classId}.",
+            ['class_id' => $classId],
+            'class_teacher_removed',
+            $teacherUserId ? [$teacherUserId] : []
+        );
 
         return response()->json([
             'success' => true,
