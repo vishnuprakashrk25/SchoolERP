@@ -140,21 +140,35 @@ class ErpNotificationService
             return [];
         }
 
-        $guardianEmails = StudentParent::whereIn('student_id', $studentIds)
-            ->whereNotNull('guardian_email')
-            ->where('guardian_email', '!=', '')
-            ->pluck('guardian_email')
-            ->unique()
-            ->all();
+        $parents = StudentParent::whereIn('student_id', $studentIds)
+            ->get(['id', 'guardian_email']);
 
-        $userIds = [];
-        if (!empty($guardianEmails)) {
-            $userIds = User::whereIn('email', $guardianEmails)->pluck('id')->all();
+        if ($parents->isEmpty()) {
+            return [];
         }
 
-        $linkedParentUsers = User::whereIn('student_id', $studentIds)->whereNotNull('parent_id')->pluck('id')->all();
+        $parentIds = $parents->pluck('id')->filter()->unique()->values()->all();
+        $guardianEmails = $parents->pluck('guardian_email')
+            ->filter(fn ($email) => !empty($email))
+            ->unique()
+            ->values()
+            ->all();
 
-        return array_values(array_unique(array_merge($userIds, $linkedParentUsers)));
+        if (empty($parentIds) && empty($guardianEmails)) {
+            return [];
+        }
+
+        $userIds = User::where(function ($q) use ($parentIds, $guardianEmails) {
+            if (!empty($parentIds)) {
+                $q->whereIn('parent_id', $parentIds);
+            }
+            if (!empty($guardianEmails)) {
+                $method = !empty($parentIds) ? 'orWhereIn' : 'whereIn';
+                $q->{$method}('email', $guardianEmails);
+            }
+        })->pluck('id')->all();
+
+        return array_values(array_unique($userIds));
     }
 
     public static function resolveClassTeacherUserIds(?int $classId, ?int $sectionId = null): array
