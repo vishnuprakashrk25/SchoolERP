@@ -331,7 +331,26 @@ class PushNotificationService
                                     'sound'        => 'default',
                                     'click_action' => 'FLUTTER_NOTIFICATION_CLICK',
                                 ]
-                            ]
+                            ],
+                            'webpush' => [
+                                'headers' => [
+                                    'Urgency' => 'high',
+                                ],
+                                'notification' => [
+                                    'title' => $title,
+                                    'body'  => $body,
+                                ],
+                            ],
+                            'apns' => [
+                                'headers' => [
+                                    'apns-priority' => '10',
+                                ],
+                                'payload' => [
+                                    'aps' => [
+                                        'sound' => 'default',
+                                    ],
+                                ],
+                            ],
                         ]
                     ];
 
@@ -350,6 +369,9 @@ class PushNotificationService
                 $response = $responses[(string) $idx] ?? null;
                 if (!$response || $response instanceof \Throwable) {
                     $failCount++;
+                    if ($response instanceof \Throwable) {
+                        Log::warning('FCM v1 pool exception: ' . $response->getMessage());
+                    }
                     continue;
                 }
                 if ($response->successful()) {
@@ -357,7 +379,8 @@ class PushNotificationService
                 } else {
                     $failCount++;
                     $resJson = $response->json();
-                    $errorStatus = $resJson['error']['status'] ?? null;
+                    $errorStatus = $resJson['error']['status'] ?? 'UNKNOWN';
+                    Log::warning("FCM v1 send failed [{$errorStatus}]: " . $response->body());
                     if (in_array($errorStatus, ['UNREGISTERED', 'INVALID_ARGUMENT'], true)) {
                         $badTokens[] = $token;
                     }
@@ -467,6 +490,11 @@ class PushNotificationService
                 'assertion'  => $jwt
             ]);
 
+            if ($response->failed()) {
+                Log::error('FCM OAuth2 token request failed: ' . $response->body());
+                return null;
+            }
+
             return $response->json()['access_token'] ?? null;
         });
     }
@@ -477,8 +505,14 @@ class PushNotificationService
     private static function getCredentialsPath(): ?string
     {
         $custom = env('FIREBASE_CREDENTIALS');
-        if (!empty($custom) && file_exists($custom)) {
-            return $custom;
+        if (!empty($custom)) {
+            if (file_exists($custom)) {
+                return $custom;
+            }
+            $baseCustom = base_path($custom);
+            if (file_exists($baseCustom)) {
+                return $baseCustom;
+            }
         }
 
         $defaultApp = storage_path('app/firebase_credentials.json');
