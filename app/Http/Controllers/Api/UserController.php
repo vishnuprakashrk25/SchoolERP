@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Validator;
 use Illuminate\Http\Request;
 use App\Models\User;
@@ -79,6 +82,19 @@ class UserController extends Controller
      *      security={{"sanctum":{}}},
      *      @OA\RequestBody(
      *          required=true,
+     *          @OA\MediaType(
+     *              mediaType="multipart/form-data",
+     *              @OA\Schema(
+     *                  required={"email","password"},
+     *                  @OA\Property(property="name", type="string", example="Sarah Connor"),
+     *                  @OA\Property(property="full_name", type="string", example="Sarah Connor"),
+     *                  @OA\Property(property="email", type="string", example="sarah@school.com"),
+     *                  @OA\Property(property="phone", type="string", example="+91 9876543210"),
+     *                  @OA\Property(property="photo", type="string", format="binary", description="User profile image file"),
+     *                  @OA\Property(property="password", type="string", example="password123"),
+     *                  @OA\Property(property="roles", type="string", example="teacher", description="Comma-separated roles or array")
+     *              )
+     *          ),
      *          @OA\JsonContent(
      *              required={"name","email","password"},
      *              @OA\Property(property="name", type="string", example="Sarah Connor"),
@@ -132,13 +148,14 @@ class UserController extends Controller
         $input['password'] = \Illuminate\Support\Facades\Hash::make($request->password);
 
         if ($request->hasFile('photo')) {
-            $file = $request->file('photo');
-            $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('uploads/user_photos'), $filename);
-            $input['photo'] = '/uploads/user_photos/' . $filename;
+            $input['photo'] = $this->handlePhotoUpload($request->file('photo'));
         }
 
-        $item = User::create($input);
+        $phone = $input['phone'] ?? null;
+        $photo = $input['photo'] ?? null;
+
+        $userData = $this->filterUserColumns($input);
+        $item = User::create($userData);
 
         if ($request->has('roles')) {
             $roles = $request->roles;
@@ -162,13 +179,21 @@ class UserController extends Controller
             $item->assignRole($request->role);
         }
 
-        // Sync profile record (Staff/Teacher or Student) with phone and photo
+        // Sync profile record (user_profiles + Staff/Teacher or Student) with phone and photo
         $assignedRoles = $item->getRoleNames()->toArray();
-        $this->syncProfileRecord($item, $assignedRoles, $input['phone'] ?? null, $input['photo'] ?? null);
+        $this->syncProfileRecord($item, $assignedRoles, $phone, $photo);
+
+        $item->load('roles');
+        if ($phone !== null && !isset($item->phone)) {
+            $item->setAttribute('phone', $phone);
+        }
+        if ($photo !== null && !isset($item->photo)) {
+            $item->setAttribute('photo', $photo);
+        }
 
         return response()->json([
             'success' => true,
-            'data' => $item->load('roles')
+            'data' => $item
         ]);
     }
 
@@ -240,6 +265,18 @@ class UserController extends Controller
      *      ),
      *      @OA\RequestBody(
      *          required=true,
+     *          @OA\MediaType(
+     *              mediaType="multipart/form-data",
+     *              @OA\Schema(
+     *                  @OA\Property(property="name", type="string", example="Sarah Connor"),
+     *                  @OA\Property(property="full_name", type="string", example="Sarah Connor"),
+     *                  @OA\Property(property="email", type="string", example="sarah@school.com"),
+     *                  @OA\Property(property="phone", type="string", example="+91 9876543210"),
+     *                  @OA\Property(property="photo", type="string", format="binary", description="User profile image file"),
+     *                  @OA\Property(property="password", type="string", example="newpassword"),
+     *                  @OA\Property(property="roles", type="string", example="parent", description="Comma-separated roles or array")
+     *              )
+     *          ),
      *          @OA\JsonContent(
      *              @OA\Property(property="name", type="string", example="Sarah Connor"),
      *              @OA\Property(property="full_name", type="string", example="Sarah Connor"),
@@ -298,10 +335,7 @@ class UserController extends Controller
         }
 
         if ($request->hasFile('photo')) {
-            $file = $request->file('photo');
-            $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('uploads/user_photos'), $filename);
-            $input['photo'] = '/uploads/user_photos/' . $filename;
+            $input['photo'] = $this->handlePhotoUpload($request->file('photo'));
         }
 
         if (!empty($input['password'])) {
@@ -310,7 +344,11 @@ class UserController extends Controller
             unset($input['password']);
         }
 
-        $item->update($input);
+        $phone = $input['phone'] ?? null;
+        $photo = $input['photo'] ?? null;
+
+        $userData = $this->filterUserColumns($input);
+        $item->update($userData);
 
         if ($request->has('roles')) {
             $roles = $request->roles;
@@ -334,15 +372,44 @@ class UserController extends Controller
             $item->syncRoles([$request->role]);
         }
 
-        // Sync profile record (Staff/Teacher or Student) with phone and photo
+        // Sync profile record (user_profiles + Staff/Teacher or Student) with phone and photo
         $assignedRoles = $item->getRoleNames()->toArray();
-        $this->syncProfileRecord($item, $assignedRoles, $input['phone'] ?? $item->phone, $input['photo'] ?? $item->photo);
+        $this->syncProfileRecord($item, $assignedRoles, $phone ?? $item->phone, $photo ?? $item->photo);
+
+        $item->load('roles');
+        if ($phone !== null && !isset($item->phone)) {
+            $item->setAttribute('phone', $phone);
+        }
+        if ($photo !== null && !isset($item->photo)) {
+            $item->setAttribute('photo', $photo);
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'Updated',
-            'data' => $item->load('roles')
+            'data' => $item
         ]);
+    }
+
+    private function handlePhotoUpload($file): string
+    {
+        $uploadDir = public_path('uploads/user_photos');
+        File::ensureDirectoryExists($uploadDir);
+        $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+        $file->move($uploadDir, $filename);
+        return '/uploads/user_photos/' . $filename;
+    }
+
+    private function filterUserColumns(array $input): array
+    {
+        $filtered = $input;
+        if (!Schema::hasColumn('users', 'phone')) {
+            unset($filtered['phone']);
+        }
+        if (!Schema::hasColumn('users', 'photo')) {
+            unset($filtered['photo']);
+        }
+        return $filtered;
     }
 
     /**
@@ -350,6 +417,26 @@ class UserController extends Controller
      */
     private function syncProfileRecord(User $user, array $roles, ?string $phone = null, ?string $photo = null)
     {
+        // Always persist phone/photo in user_profiles for any role
+        $profileUpdate = [];
+        if (!empty($phone)) {
+            $profileUpdate['phone'] = $phone;
+        }
+        if (!empty($photo)) {
+            $profileUpdate['photo'] = $photo;
+        }
+        if (!empty($profileUpdate)) {
+            $profileUpdate['updated_at'] = now();
+            $existingProfile = DB::table('user_profiles')->where('user_id', $user->id)->first();
+            if ($existingProfile) {
+                DB::table('user_profiles')->where('user_id', $user->id)->update($profileUpdate);
+            } else {
+                $profileUpdate['user_id'] = $user->id;
+                $profileUpdate['created_at'] = now();
+                DB::table('user_profiles')->insert($profileUpdate);
+            }
+        }
+
         $normalizedRoles = array_map('strtolower', $roles);
 
         // 1. Staff / Teacher role synchronization
@@ -391,7 +478,6 @@ class UserController extends Controller
                 ];
                 if (!empty($phone)) {
                     $studentData['phone'] = $phone;
-                    $studentData['mobile_no'] = $phone;
                 }
                 if (!empty($photo)) {
                     $studentData['photo'] = $photo;

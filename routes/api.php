@@ -155,6 +155,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('branches', BranchController::class);
     Route::apiResource('academic-years', AcademicYearController::class);
     Route::apiResource('users', UserController::class);
+    Route::post('users/{id}', [UserController::class, 'update']);
 
     // User Activity & Audit Logs
     Route::get('user-activities/login-history', [UserActivityController::class, 'loginHistory']);
