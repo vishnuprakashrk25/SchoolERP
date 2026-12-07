@@ -427,6 +427,28 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('behaviour-settings', [BehaviourSettingController::class, 'show']);
     Route::post('behaviour-settings', [BehaviourSettingController::class, 'update']);
 
+    // Tutee / Class Tutor Monthly & Weekly Review Reports
+    Route::get('tutee-criterias', [\App\Http\Controllers\Api\TuteeController::class, 'indexCriterias']);
+    Route::post('tutee-criterias', [\App\Http\Controllers\Api\TuteeController::class, 'storeCriteria']);
+    Route::put('tutee-criterias/{id}', [\App\Http\Controllers\Api\TuteeController::class, 'updateCriteria']);
+    Route::delete('tutee-criterias/{id}', [\App\Http\Controllers\Api\TuteeController::class, 'destroyCriteria']);
+
+    Route::get('class-wise-tutees', [\App\Http\Controllers\Api\TuteeController::class, 'indexClassWise']);
+    Route::post('class-wise-tutees', [\App\Http\Controllers\Api\TuteeController::class, 'storeClassWise']);
+    Route::put('class-wise-tutees/{id}', [\App\Http\Controllers\Api\TuteeController::class, 'updateClassWise']);
+    Route::delete('class-wise-tutees/{id}', [\App\Http\Controllers\Api\TuteeController::class, 'destroyClassWise']);
+
+    Route::get('student-tutees', [\App\Http\Controllers\Api\TuteeController::class, 'indexEntries']);
+    Route::post('student-tutees', [\App\Http\Controllers\Api\TuteeController::class, 'storeEntry']);
+    Route::post('student-tutees/bulk', [\App\Http\Controllers\Api\TuteeController::class, 'bulkStoreEntries']);
+    Route::put('student-tutees/{id}', [\App\Http\Controllers\Api\TuteeController::class, 'updateEntry']);
+    Route::delete('student-tutees/{id}', [\App\Http\Controllers\Api\TuteeController::class, 'destroyEntry']);
+
+    Route::get('tutee-noted-students', [\App\Http\Controllers\Api\TuteeController::class, 'indexNotedStudents']);
+    Route::post('tutee-noted-students', [\App\Http\Controllers\Api\TuteeController::class, 'storeNotedStudent']);
+    Route::put('tutee-noted-students/{id}', [\App\Http\Controllers\Api\TuteeController::class, 'updateNotedStudent']);
+    Route::delete('tutee-noted-students/{id}', [\App\Http\Controllers\Api\TuteeController::class, 'destroyNotedStudent']);
+
     // Sidebar Menus Management
     Route::get('sidebar-menus/items', [SidebarMenuController::class, 'items']);
     Route::get('sidebar-sub-menus/{id}', [SidebarMenuController::class, 'showSubMenu']);
