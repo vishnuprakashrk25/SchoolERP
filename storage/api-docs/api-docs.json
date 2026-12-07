@@ -30011,6 +30011,754 @@
                 ]
             }
         },
+        "/api/tutee-criterias": {
+            "get": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Get list of Tutee Criterias",
+                "operationId": "getTuteeCriterias",
+                "responses": {
+                    "200": {
+                        "description": "Successful operation"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Create a new Tutee Criteria",
+                "operationId": "storeTuteeCriteria",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Attendance"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "example": "Regular presence in class"
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/tutee-criterias/{id}": {
+            "put": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Update Tutee Criteria",
+                "operationId": "updateTuteeCriteria",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Punctuality"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "example": "Arriving on time"
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Delete Tutee Criteria",
+                "operationId": "deleteTuteeCriteria",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/class-wise-tutees": {
+            "get": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Get class-wise tutee criteria and academics mark configuration",
+                "operationId": "getClassWiseTutees",
+                "parameters": [
+                    {
+                        "name": "class_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "section_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful operation"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Create or update class-wise tutee criteria configuration",
+                "operationId": "storeClassWiseTutee",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "class_id",
+                                    "criterias",
+                                    "academics_mark"
+                                ],
+                                "properties": {
+                                    "class_id": {
+                                        "type": "integer",
+                                        "example": 5
+                                    },
+                                    "section_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "class_name": {
+                                        "type": "string",
+                                        "example": "Class 5"
+                                    },
+                                    "criterias": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "example": [
+                                            "Attendance",
+                                            "Punctuality",
+                                            "Uniform",
+                                            "Cleanliness",
+                                            "Homework",
+                                            "Diary care"
+                                        ]
+                                    },
+                                    "academics_mark": {
+                                        "type": "number",
+                                        "example": 20
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Saved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/class-wise-tutees/{id}": {
+            "put": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Update class-wise tutee config",
+                "operationId": "updateClassWiseTutee",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Updated successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Delete class-wise tutee config",
+                "operationId": "deleteClassWiseTutee",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/student-tutees": {
+            "get": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Get monthly student tutee entries (with week totals & grand total)",
+                "operationId": "getStudentTutees",
+                "parameters": [
+                    {
+                        "name": "class_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "section_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "month",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 12
+                        }
+                    },
+                    {
+                        "name": "year",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 2026
+                        }
+                    },
+                    {
+                        "name": "student_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "include_roster",
+                        "in": "query",
+                        "description": "Auto-populate unsaved students from class roster",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful operation"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Save or update a single student's monthly tutee review entry",
+                "operationId": "storeStudentTutee",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "class_id",
+                                    "student_name",
+                                    "month",
+                                    "year",
+                                    "weeks"
+                                ],
+                                "properties": {
+                                    "student_id": {
+                                        "type": "integer",
+                                        "example": 101
+                                    },
+                                    "class_id": {
+                                        "type": "integer",
+                                        "example": 5
+                                    },
+                                    "section_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "month": {
+                                        "type": "integer",
+                                        "example": 12
+                                    },
+                                    "year": {
+                                        "type": "integer",
+                                        "example": 2026
+                                    },
+                                    "roll_no": {
+                                        "type": "string",
+                                        "example": "01"
+                                    },
+                                    "student_name": {
+                                        "type": "string",
+                                        "example": "Ahmad Farooq"
+                                    },
+                                    "academics": {
+                                        "type": "number",
+                                        "example": 20
+                                    },
+                                    "weeks": {
+                                        "type": "object"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Saved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/student-tutees/bulk": {
+            "post": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Bulk save monthly tutee review entries for a class",
+                "operationId": "bulkStoreStudentTutees",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "class_id",
+                                    "month",
+                                    "year",
+                                    "entries"
+                                ],
+                                "properties": {
+                                    "class_id": {
+                                        "type": "integer",
+                                        "example": 5
+                                    },
+                                    "section_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "month": {
+                                        "type": "integer",
+                                        "example": 12
+                                    },
+                                    "year": {
+                                        "type": "integer",
+                                        "example": 2026
+                                    },
+                                    "entries": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Saved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/student-tutees/{id}": {
+            "put": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Update student tutee entry",
+                "operationId": "updateStudentTutee",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Updated successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Delete student tutee entry",
+                "operationId": "deleteStudentTutee",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/tutee-noted-students": {
+            "get": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Get weekly review report noted students",
+                "operationId": "getTuteeNotedStudents",
+                "parameters": [
+                    {
+                        "name": "class_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "section_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "student_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful operation"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Add a noted student entry to Weekly Review Report",
+                "operationId": "storeTuteeNotedStudent",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "class_id",
+                                    "date",
+                                    "student_name"
+                                ],
+                                "properties": {
+                                    "class_id": {
+                                        "type": "integer",
+                                        "example": 5
+                                    },
+                                    "section_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "student_id": {
+                                        "type": "integer",
+                                        "example": 101
+                                    },
+                                    "tutor_name": {
+                                        "type": "string",
+                                        "example": "Ms. Fathima Beevi"
+                                    },
+                                    "date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-12-07"
+                                    },
+                                    "student_name": {
+                                        "type": "string",
+                                        "example": "Ahmad Farooq"
+                                    },
+                                    "remarks": {
+                                        "type": "string",
+                                        "example": "Late arrival twice this week"
+                                    },
+                                    "solution_further_step": {
+                                        "type": "string",
+                                        "example": "Parent notified"
+                                    },
+                                    "result": {
+                                        "type": "string",
+                                        "example": "Improved"
+                                    },
+                                    "sign": {
+                                        "type": "string",
+                                        "example": "Fathima"
+                                    },
+                                    "final_status": {
+                                        "type": "string",
+                                        "example": "Resolved"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/tutee-noted-students/{id}": {
+            "put": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Update noted student entry",
+                "operationId": "updateTuteeNotedStudent",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Updated successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "4. Attendance & Behaviour - Tutee"
+                ],
+                "summary": "Delete noted student entry",
+                "operationId": "deleteTuteeNotedStudent",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/2fa/setup": {
             "post": {
                 "tags": [
@@ -30694,6 +31442,47 @@
                 "requestBody": {
                     "required": true,
                     "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "email",
+                                    "password"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Sarah Connor"
+                                    },
+                                    "full_name": {
+                                        "type": "string",
+                                        "example": "Sarah Connor"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "example": "sarah@school.com"
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "example": "+91 9876543210"
+                                    },
+                                    "photo": {
+                                        "description": "User profile image file",
+                                        "type": "string",
+                                        "format": "binary"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "password123"
+                                    },
+                                    "roles": {
+                                        "description": "Comma-separated roles or array",
+                                        "type": "string",
+                                        "example": "teacher"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        },
                         "application/json": {
                             "schema": {
                                 "required": [
@@ -30871,6 +31660,43 @@
                 "requestBody": {
                     "required": true,
                     "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Sarah Connor"
+                                    },
+                                    "full_name": {
+                                        "type": "string",
+                                        "example": "Sarah Connor"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "example": "sarah@school.com"
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "example": "+91 9876543210"
+                                    },
+                                    "photo": {
+                                        "description": "User profile image file",
+                                        "type": "string",
+                                        "format": "binary"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "newpassword"
+                                    },
+                                    "roles": {
+                                        "description": "Comma-separated roles or array",
+                                        "type": "string",
+                                        "example": "parent"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        },
                         "application/json": {
                             "schema": {
                                 "properties": {
@@ -31951,6 +32777,10 @@
         {
             "name": "Dashboard - Todos",
             "description": "Dashboard - Todos"
+        },
+        {
+            "name": "4. Attendance & Behaviour - Tutee",
+            "description": "4. Attendance & Behaviour - Tutee"
         },
         {
             "name": "0. Authentication - TwoFactor",
