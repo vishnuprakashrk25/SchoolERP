@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Classes;
+use App\Models\ClassTeacher;
 use App\Models\ClassWiseTutee;
+use App\Models\Staff;
 use App\Models\Student;
 use App\Models\StudentTuteeEntry;
 use App\Models\TuteeCriteria;
@@ -167,7 +169,18 @@ class TuteeController extends Controller
             $query->where('section_id', $request->input('section_id'));
         }
 
-        return response()->json(['success' => true, 'data' => $query->get()]);
+        $items = $query->get();
+        $teacherMap = $this->resolveClassTeacherMap($items->pluck('class_id')->filter()->unique()->all());
+
+        $data = $items->map(function ($item) use ($teacherMap) {
+            $arr = $item->toArray();
+            $teachers = $this->matchClassTeachers($teacherMap, (int) $item->class_id, $item->section_id);
+            $arr['class_teacher'] = $teachers[0] ?? null;
+            $arr['class_teachers'] = $teachers;
+            return $arr;
+        })->values();
+
+        return response()->json(['success' => true, 'data' => $data]);
     }
 
     /**
@@ -373,12 +386,22 @@ class TuteeController extends Controller
             return $arr;
         })->values();
 
+        $classTeacher = null;
+        $classTeachers = [];
+        if ($classId) {
+            $teacherMap = $this->resolveClassTeacherMap([(int) $classId]);
+            $classTeachers = $this->matchClassTeachers($teacherMap, (int) $classId, $sectionId);
+            $classTeacher = $classTeachers[0] ?? null;
+        }
+
         return response()->json([
             'success'        => true,
             'month'          => $month,
             'year'           => $year,
             'criterias'      => $criterias,
             'academics_mark' => $defaultAcademics,
+            'class_teacher'  => $classTeacher,
+            'class_teachers' => $classTeachers,
             'data'           => $formatted,
         ]);
     }
@@ -584,7 +607,18 @@ class TuteeController extends Controller
             $query->whereDate('date', $request->input('date'));
         }
 
-        return response()->json(['success' => true, 'data' => $query->get()]);
+        $items = $query->get();
+        $teacherMap = $this->resolveClassTeacherMap($items->pluck('class_id')->filter()->unique()->all());
+
+        $data = $items->map(function ($item) use ($teacherMap) {
+            $arr = $item->toArray();
+            $teachers = $this->matchClassTeachers($teacherMap, (int) $item->class_id, $item->section_id);
+            $arr['class_teacher'] = $teachers[0] ?? null;
+            $arr['class_teachers'] = $teachers;
+            return $arr;
+        })->values();
+
+        return response()->json(['success' => true, 'data' => $data]);
     }
 
     /**
@@ -820,5 +854,63 @@ class TuteeController extends Controller
     {
         $weekTotals = $this->computeWeekTotals($weeks, $criterias);
         return round($academics + array_sum($weekTotals), 2);
+    }
+
+    private function resolveClassTeacherMap(array $classIds): array
+    {
+        if (empty($classIds)) {
+            return [];
+        }
+
+        $assignments = ClassTeacher::whereIn('class_id', $classIds)
+            ->get(['id', 'class_id', 'section_id', 'teacher_id']);
+
+        if ($assignments->isEmpty()) {
+            return [];
+        }
+
+        $teacherIds = $assignments->pluck('teacher_id')->filter()->unique()->values()->all();
+        $staffMap = Staff::whereIn('id', $teacherIds)
+            ->get(['id', 'user_id', 'staff_code', 'first_name', 'last_name', 'full_name', 'email', 'phone', 'photo', 'designation'])
+            ->keyBy('id');
+
+        $grouped = [];
+        foreach ($assignments as $row) {
+            $staff = $staffMap->get($row->teacher_id);
+            if (!$staff) {
+                continue;
+            }
+            $name = $staff->full_name ?: trim(($staff->first_name ?? '') . ' ' . ($staff->last_name ?? ''));
+            $grouped[(int) $row->class_id][] = [
+                'id'          => $staff->id,
+                'user_id'     => $staff->user_id,
+                'staff_code'  => $staff->staff_code,
+                'name'        => $name,
+                'full_name'   => $name,
+                'email'       => $staff->email,
+                'phone'       => $staff->phone,
+                'photo'       => $staff->photo,
+                'designation' => $staff->designation,
+                'section_id'  => $row->section_id,
+            ];
+        }
+
+        return $grouped;
+    }
+
+    private function matchClassTeachers(array $teacherMap, int $classId, $sectionId = null): array
+    {
+        $list = $teacherMap[$classId] ?? [];
+        if (empty($list) || empty($sectionId)) {
+            return $list;
+        }
+
+        $exact = array_values(array_filter($list, fn ($t) => (int) ($t['section_id'] ?? 0) === (int) $sectionId));
+        if (!empty($exact)) {
+            return $exact;
+        }
+
+        $classWide = array_values(array_filter($list, fn ($t) => empty($t['section_id'])));
+        return !empty($classWide) ? $classWide : $list;
     }
 }
