@@ -172,18 +172,25 @@ class DashboardController extends Controller
             'category_of_institution' => $settings->category_of_institution ?? null,
         ];
 
+        // Count unique parents (siblings sharing guardian_email or guardian_phone count as 1 parent)
+        $uniqueParentExpr = "COALESCE(NULLIF(LOWER(TRIM(guardian_email)), ''), NULLIF(TRIM(guardian_phone), ''), CONCAT('row_', id))";
+        $uniqueParentsTotal = (int) (StudentParent::selectRaw("COUNT(DISTINCT {$uniqueParentExpr}) as cnt")->value('cnt') ?? 0);
+
         // Summary Counts
         $summary = [
             'students' => Student::count(),
             'teachers' => Teacher::count(),
-            'parents'  => StudentParent::count(),
+            'parents'  => $uniqueParentsTotal,
             'staffs'   => Staff::count(),
         ];
 
         // Detailed Card Stats (New this month, Pending fee payments)
         $newStudentsThisMonth = Student::whereMonth('created_at', $currentMonth)->whereYear('created_at', $currentYear)->count();
         $newTeachersThisMonth = Teacher::whereMonth('created_at', $currentMonth)->whereYear('created_at', $currentYear)->count();
-        $newParentsThisMonth  = StudentParent::whereMonth('created_at', $currentMonth)->whereYear('created_at', $currentYear)->count();
+        $newParentsThisMonth  = (int) (StudentParent::whereMonth('created_at', $currentMonth)
+            ->whereYear('created_at', $currentYear)
+            ->selectRaw("COUNT(DISTINCT {$uniqueParentExpr}) as cnt")
+            ->value('cnt') ?? 0);
         $newStaffsThisMonth   = Staff::whereMonth('created_at', $currentMonth)->whereYear('created_at', $currentYear)->count();
 
         $studentsPendingFeesCount = StudentFee::whereIn('status', ['pending', 'overdue'])
