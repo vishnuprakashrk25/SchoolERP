@@ -209,9 +209,11 @@ class ClassController extends Controller
 
         $class = Classes::create($data);
 
-        if ($request->has('sections') && is_array($request->sections)) {
-            foreach ($request->sections as $sectionName) {
-                Section::create([
+        $rawSections = $request->input('sections', $request->input('section_ids', []));
+        if (is_array($rawSections) && !empty($rawSections)) {
+            $sectionNames = $this->resolveSectionNames($rawSections);
+            foreach ($sectionNames as $sectionName) {
+                Section::firstOrCreate([
                     'class_id' => $class->id,
                     'name' => $sectionName
                 ]);
@@ -387,7 +389,7 @@ class ClassController extends Controller
 
         if ($request->has('sections') && is_array($request->sections)) {
             $existingSections = $class->sections()->get()->keyBy('name');
-            $incomingNames = array_unique(array_filter(array_map('trim', $request->sections)));
+            $incomingNames = $this->resolveSectionNames($request->sections);
 
             // Add new sections that do not exist yet
             foreach ($incomingNames as $secName) {
@@ -464,5 +466,25 @@ class ClassController extends Controller
             'success'=>true,
             'message'=>'Deleted'
         ]);
+    }
+
+    private function resolveSectionNames(array $rawSections): array
+    {
+        $numericIds = [];
+        $names = [];
+        foreach ($rawSections as $val) {
+            if (is_numeric($val)) {
+                $numericIds[] = (int) $val;
+            } elseif (is_string($val) && trim($val) !== '') {
+                $names[] = trim($val);
+            }
+        }
+
+        if (!empty($numericIds)) {
+            $resolved = Section::whereIn('id', $numericIds)->pluck('name')->all();
+            $names = array_merge($names, $resolved);
+        }
+
+        return array_values(array_unique(array_filter(array_map('trim', $names))));
     }
 }

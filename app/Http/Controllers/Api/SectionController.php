@@ -88,6 +88,14 @@ class SectionController extends Controller
 
         $data = $query->latest()->get();
 
+        // When listing sections without a class_id filter, return unique section names
+        // (preferring master template rows with class_id = null) to avoid duplicate rows in Section List.
+        if (!$request->filled('class_id') && !$teacherId && !$request->boolean('all_rows')) {
+            $data = $data->sortBy(fn ($s) => $s->class_id === null ? 0 : 1)
+                ->unique(fn ($s) => strtolower(trim((string) $s->name)))
+                ->values();
+        }
+
         return response()->json([
             'success' => true,
             'data' => $data
@@ -159,7 +167,17 @@ class SectionController extends Controller
             ], 422);
         }
 
-        $item = Section::create($request->all());
+        $name = trim($request->input('name'));
+        $classId = $request->input('class_id');
+
+        $item = Section::firstOrCreate(
+            [
+                'class_id' => $classId,
+                'name'     => $name,
+            ],
+            $request->except(['class_id', 'name'])
+        );
+
         return response()->json([
             'success' => true,
             'data' => $item
@@ -306,7 +324,14 @@ class SectionController extends Controller
             ], 422);
         }
 
+        $oldName = $item->name;
+        $wasMaster = $item->class_id === null;
         $item->update($request->all());
+
+        if ($wasMaster && $oldName !== $item->name) {
+            Section::where('name', $oldName)->update(['name' => $item->name]);
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Updated',
