@@ -84,11 +84,12 @@ class ClassController extends Controller
             }
         }
 
-        $query = Classes::with([
+        $query = Classes::withCount('students')->with([
             'academicYear',
             'academicCategory:id,name,description',
             'category:id,name',
             'sections' => function ($secQ) use ($teacherId) {
+                $secQ->withCount('students');
                 if ($teacherId) {
                     $secQ->where(function ($q) use ($teacherId) {
                         $q->whereHas('classTeachers', function ($ct) use ($teacherId) {

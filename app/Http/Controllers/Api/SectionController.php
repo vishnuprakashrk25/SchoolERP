@@ -68,7 +68,7 @@ class SectionController extends Controller
             }
         }
 
-        $query = Section::with('class');
+        $query = Section::with('class')->withCount('students');
 
         if ($request->filled('class_id')) {
             $query->where('class_id', $request->class_id);
