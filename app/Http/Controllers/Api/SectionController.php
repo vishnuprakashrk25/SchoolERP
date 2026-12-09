@@ -89,10 +89,27 @@ class SectionController extends Controller
         $data = $query->latest()->get();
 
         // When listing sections without a class_id filter, return unique section names
-        // (preferring master template rows with class_id = null) to avoid duplicate rows in Section List.
+        // (preferring master template rows with class_id = null) to avoid duplicate rows in Section List,
+        // and attach all classes that currently use each section name.
         if (!$request->filled('class_id') && !$teacherId && !$request->boolean('all_rows')) {
+            $classesByName = [];
+            foreach ($data as $sec) {
+                $key = strtolower(trim((string) $sec->name));
+                if ($sec->class) {
+                    $classesByName[$key][$sec->class->id] = [
+                        'id'   => $sec->class->id,
+                        'name' => $sec->class->name,
+                    ];
+                }
+            }
+
             $data = $data->sortBy(fn ($s) => $s->class_id === null ? 0 : 1)
                 ->unique(fn ($s) => strtolower(trim((string) $s->name)))
+                ->map(function ($s) use ($classesByName) {
+                    $key = strtolower(trim((string) $s->name));
+                    $s->setAttribute('classes', array_values($classesByName[$key] ?? []));
+                    return $s;
+                })
                 ->values();
         }
 
