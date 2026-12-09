@@ -117,8 +117,8 @@ class SectionController extends Controller
      *          required=true,
      *          @OA\JsonContent(
      *              required={"name"},
-     *              @OA\Property(property="class_id", type="integer", nullable=true, example="1"),
-     *              @OA\Property(property="name", type="string", example="name")
+     *              @OA\Property(property="class_id", type="integer", nullable=true, example=null, description="Optional class ID; leave null for a master section"),
+     *              @OA\Property(property="name", type="string", example="Science")
      *          )
      *      ),
      *      @OA\Response(
@@ -269,8 +269,8 @@ class SectionController extends Controller
      *          required=true,
      *          @OA\JsonContent(
      *              required={"name"},
-     *              @OA\Property(property="class_id", type="integer", nullable=true, example="1"),
-     *              @OA\Property(property="name", type="string", example="name")
+     *              @OA\Property(property="class_id", type="integer", nullable=true, example=null, description="Optional class ID; leave null for a master section"),
+     *              @OA\Property(property="name", type="string", example="Science")
      *          )
      *      ),
      *      @OA\Response(

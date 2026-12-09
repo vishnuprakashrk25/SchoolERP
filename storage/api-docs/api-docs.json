@@ -18588,13 +18588,14 @@
                                 ],
                                 "properties": {
                                     "class_id": {
+                                        "description": "Optional class ID; leave null for a master section",
                                         "type": "integer",
-                                        "example": "1",
+                                        "example": null,
                                         "nullable": true
                                     },
                                     "name": {
                                         "type": "string",
-                                        "example": "name"
+                                        "example": "Science"
                                     }
                                 },
                                 "type": "object"
@@ -18771,13 +18772,14 @@
                                 ],
                                 "properties": {
                                     "class_id": {
+                                        "description": "Optional class ID; leave null for a master section",
                                         "type": "integer",
-                                        "example": "1",
+                                        "example": null,
                                         "nullable": true
                                     },
                                     "name": {
                                         "type": "string",
-                                        "example": "name"
+                                        "example": "Science"
                                     }
                                 },
                                 "type": "object"
