@@ -5171,6 +5171,17 @@
                                         "type": "integer",
                                         "example": 6,
                                         "nullable": true
+                                    },
+                                    "sections": {
+                                        "description": "Array of section names or IDs to attach to this class",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "example": [
+                                            "A",
+                                            "B"
+                                        ]
                                     }
                                 },
                                 "type": "object"
@@ -5382,6 +5393,17 @@
                                         "type": "integer",
                                         "example": 1,
                                         "nullable": true
+                                    },
+                                    "sections": {
+                                        "description": "Array of section names or IDs to attach to this class",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "example": [
+                                            "A",
+                                            "B"
+                                        ]
                                     }
                                 },
                                 "type": "object"
