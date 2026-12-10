@@ -217,6 +217,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::match(['get', 'post'], 'check-email', [StudentController::class, 'checkEmail']);
 
     Route::post('students/bulk', [StudentController::class, 'bulkStore']);
+    Route::post('students/bulk-photos', [StudentController::class, 'bulkUploadPhotos']);
     Route::post('students/{id}', [StudentController::class, 'update']);
     Route::apiResource('students', StudentController::class);
     Route::apiResource('student-parents', StudentParentController::class);
@@ -242,6 +243,7 @@ Route::middleware('auth:sanctum')->group(function () {
     //staff
     Route::apiResource('staff-departments', StaffDepartmentController::class);
     Route::post('staff/bulk', [StaffController::class, 'bulkStore']);
+    Route::post('staff/bulk-photos', [StaffController::class, 'bulkUploadPhotos']);
     Route::get('staff/{id}/attendances', [StaffController::class, 'attendances']);
     Route::get('staff/{id}/attendance', [StaffController::class, 'attendances']);
     Route::apiResource('staff', StaffController::class);
@@ -383,8 +385,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('message-threads', MessageThreadController::class);
     // utility
     Route::apiResource('bulk-print-logs', BulkPrintLogController::class);
-    Route::post('images/bulk-upload', [FileController::class, 'bulkUploadImages']);
-    Route::post('files/bulk-images', [FileController::class, 'bulkUploadImages']);
     Route::apiResource('files', FileController::class);
 
     // dashboard

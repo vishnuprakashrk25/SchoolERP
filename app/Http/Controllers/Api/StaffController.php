@@ -1130,4 +1130,119 @@ class StaffController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * @OA\Post(
+     *      path="/api/staff/bulk-photos",
+     *      operationId="bulkUploadStaffPhotos",
+     *      tags={"2. Staff Management - Staff"},
+     *      summary="Bulk upload staff photos",
+     *      description="Upload multiple staff photos via multipart files (photos[] matched by staff_ids[]/identifiers[] or filename such as staff_code/id) or items[] with base64 images.",
+     *      security={{"sanctum":{}}},
+     *      @OA\RequestBody(
+     *          required=true,
+     *          @OA\MediaType(
+     *              mediaType="multipart/form-data",
+     *              @OA\Schema(
+     *                  @OA\Property(property="photos[]", type="array", @OA\Items(type="string", format="binary")),
+     *                  @OA\Property(property="identifiers[]", type="array", @OA\Items(type="string"), description="Optional staff_code or staff id per file")
+     *              )
+     *          ),
+     *          @OA\JsonContent(
+     *              @OA\Property(
+     *                  property="items",
+     *                  type="array",
+     *                  @OA\Items(
+     *                      @OA\Property(property="staff_id", type="integer", example=1),
+     *                      @OA\Property(property="staff_code", type="string", example="STF001"),
+     *                      @OA\Property(property="photo", type="string", example="data:image/jpeg;base64,...")
+     *                  )
+     *              )
+     *          )
+     *      ),
+     *      @OA\Response(response=200, description="Bulk photos processed")
+     * )
+     */
+    public function bulkUploadPhotos(Request $request)
+    {
+        $files = $request->file('photos') ?? $request->file('files') ?? [];
+        if ($files instanceof \Illuminate\Http\UploadedFile) {
+            $files = [$files];
+        }
+        $items = $request->input('items', []);
+
+        if (empty($files) && empty($items)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Provide photos[] multipart files or items[] payload.',
+            ], 422);
+        }
+
+        $identifiers = $request->input('identifiers', $request->input('staff_ids', []));
+        $uploaded = [];
+        $failed = [];
+
+        foreach ($files as $idx => $file) {
+            $origName = $file->getClientOriginalName();
+            $rawIdent = $identifiers[$idx] ?? pathinfo($origName, PATHINFO_FILENAME);
+            $ident = trim((string) $rawIdent);
+
+            $staff = Staff::where('staff_code', $ident)
+                ->when(is_numeric($ident), fn ($q) => $q->orWhere('id', (int) $ident))
+                ->first();
+
+            if (!$staff) {
+                $failed[] = ['file' => $origName, 'identifier' => $ident, 'reason' => 'No matching staff found'];
+                continue;
+            }
+
+            $photoPath = '/' . ltrim(\App\Services\StudentPhotoService::upload(['photo' => $file], 'photo', 'uploads/staff_photos', 'staff_' . $staff->id), '/');
+            $staff->update(['photo' => $photoPath]);
+
+            $uploaded[] = [
+                'id'         => $staff->id,
+                'staff_code' => $staff->staff_code,
+                'name'       => $staff->full_name ?? trim(($staff->first_name ?? '') . ' ' . ($staff->last_name ?? '')),
+                'photo'      => $photoPath,
+            ];
+        }
+
+        foreach ($items as $idx => $row) {
+            $staffId = $row['staff_id'] ?? $row['id'] ?? null;
+            $ident = $row['staff_code'] ?? $row['identifier'] ?? null;
+
+            $staff = $staffId
+                ? Staff::find($staffId)
+                : ($ident ? Staff::where('staff_code', $ident)->first() : null);
+
+            if (!$staff) {
+                $failed[] = ['index' => $idx, 'identifier' => $staffId ?? $ident, 'reason' => 'No matching staff found'];
+                continue;
+            }
+
+            $rawPath = \App\Services\StudentPhotoService::upload(['photo' => $row['photo'] ?? null], 'photo', 'uploads/staff_photos', 'staff_' . $staff->id);
+            if (!$rawPath) {
+                $failed[] = ['index' => $idx, 'id' => $staff->id, 'reason' => 'Invalid or empty photo'];
+                continue;
+            }
+
+            $photoPath = '/' . ltrim($rawPath, '/');
+            $staff->update(['photo' => $photoPath]);
+            $uploaded[] = [
+                'id'         => $staff->id,
+                'staff_code' => $staff->staff_code,
+                'name'       => $staff->full_name ?? trim(($staff->first_name ?? '') . ' ' . ($staff->last_name ?? '')),
+                'photo'      => $photoPath,
+            ];
+        }
+
+        return response()->json([
+            'success'        => true,
+            'message'        => count($uploaded) . ' staff photo(s) uploaded successfully.',
+            'uploaded_count' => count($uploaded),
+            'failed_count'   => count($failed),
+            'uploaded'       => $uploaded,
+            'failed'         => $failed,
+        ]);
+    }
 }

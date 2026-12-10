@@ -10940,67 +10940,6 @@
                 ]
             }
         },
-        "/api/images/bulk-upload": {
-            "post": {
-                "tags": [
-                    "8. Communication & Utils - File"
-                ],
-                "summary": "Bulk upload images (with optional student/staff auto-matching by filename)",
-                "description": "Accepts multipart images[] (up to 50 images) or base64 data URIs. Optionally set match_by (none|admission_no|student_code|staff_code) to auto-link photos like ADM001.jpg to matching records.",
-                "operationId": "bulkUploadImages",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "multipart/form-data": {
-                            "schema": {
-                                "required": [
-                                    "images"
-                                ],
-                                "properties": {
-                                    "images[]": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "string",
-                                            "format": "binary"
-                                        }
-                                    },
-                                    "module": {
-                                        "description": "Target folder under uploads/ (e.g. students, staff, gallery, general)",
-                                        "type": "string",
-                                        "example": "students"
-                                    },
-                                    "match_by": {
-                                        "description": "Optional filename match to auto-update Student/Staff photo",
-                                        "type": "string",
-                                        "enum": [
-                                            "none",
-                                            "admission_no",
-                                            "student_code",
-                                            "staff_code"
-                                        ],
-                                        "example": "none"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "Images uploaded successfully"
-                    },
-                    "422": {
-                        "description": "Validation error"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
         "/api/files/{id}": {
             "get": {
                 "tags": [
@@ -22245,6 +22184,79 @@
                 ]
             }
         },
+        "/api/staff/bulk-photos": {
+            "post": {
+                "tags": [
+                    "2. Staff Management - Staff"
+                ],
+                "summary": "Bulk upload staff photos",
+                "description": "Upload multiple staff photos via multipart files (photos[] matched by staff_ids[]/identifiers[] or filename such as staff_code/id) or items[] with base64 images.",
+                "operationId": "bulkUploadStaffPhotos",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "properties": {
+                                    "photos[]": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary"
+                                        }
+                                    },
+                                    "identifiers[]": {
+                                        "description": "Optional staff_code or staff id per file",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "items": {
+                                        "type": "array",
+                                        "items": {
+                                            "properties": {
+                                                "staff_id": {
+                                                    "type": "integer",
+                                                    "example": 1
+                                                },
+                                                "staff_code": {
+                                                    "type": "string",
+                                                    "example": "STF001"
+                                                },
+                                                "photo": {
+                                                    "type": "string",
+                                                    "example": "data:image/jpeg;base64,..."
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Bulk photos processed"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/staff-departments": {
             "get": {
                 "tags": [
@@ -26322,6 +26334,83 @@
                     },
                     "422": {
                         "description": "Validation error"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/students/bulk-photos": {
+            "post": {
+                "tags": [
+                    "2. Student Management - Student"
+                ],
+                "summary": "Bulk upload student photos",
+                "description": "Upload multiple student photos via multipart files (photos[] matched by student_ids[]/identifiers[] or filename such as admission_no/student_code/id) or items[] with base64 images.",
+                "operationId": "bulkUploadStudentPhotos",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "properties": {
+                                    "photos[]": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary"
+                                        }
+                                    },
+                                    "identifiers[]": {
+                                        "description": "Optional admission_no, student_code, or student id per file",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "class_id": {
+                                        "description": "Optional class_id when matching by roll_no filename",
+                                        "type": "integer"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "items": {
+                                        "type": "array",
+                                        "items": {
+                                            "properties": {
+                                                "student_id": {
+                                                    "type": "integer",
+                                                    "example": 1
+                                                },
+                                                "admission_no": {
+                                                    "type": "string",
+                                                    "example": "ADM001"
+                                                },
+                                                "photo": {
+                                                    "type": "string",
+                                                    "example": "data:image/jpeg;base64,..."
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Bulk photos processed"
                     }
                 },
                 "security": [
@@ -32808,6 +32897,10 @@
             "description": "2. Staff & HR - Staff"
         },
         {
+            "name": "2. Staff Management - Staff",
+            "description": "2. Staff Management - Staff"
+        },
+        {
             "name": "2. Staff & HR - StaffDepartment",
             "description": "2. Staff & HR - StaffDepartment"
         },
@@ -32822,6 +32915,10 @@
         {
             "name": "4. Student Enrollment - Student",
             "description": "4. Student Enrollment - Student"
+        },
+        {
+            "name": "2. Student Management - Student",
+            "description": "2. Student Management - Student"
         },
         {
             "name": "4. Student Enrollment - StudentDocument",

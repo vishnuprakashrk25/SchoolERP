@@ -2590,4 +2590,122 @@ class StudentController extends Controller
         return $this->getStaffContactInfo($request->input('staff_id'));
     }
 
+    /**
+     * @OA\Post(
+     *      path="/api/students/bulk-photos",
+     *      operationId="bulkUploadStudentPhotos",
+     *      tags={"2. Student Management - Student"},
+     *      summary="Bulk upload student photos",
+     *      description="Upload multiple student photos via multipart files (photos[] matched by student_ids[]/identifiers[] or filename such as admission_no/student_code/id) or items[] with base64 images.",
+     *      security={{"sanctum":{}}},
+     *      @OA\RequestBody(
+     *          required=true,
+     *          @OA\MediaType(
+     *              mediaType="multipart/form-data",
+     *              @OA\Schema(
+     *                  @OA\Property(property="photos[]", type="array", @OA\Items(type="string", format="binary")),
+     *                  @OA\Property(property="identifiers[]", type="array", @OA\Items(type="string"), description="Optional admission_no, student_code, or student id per file"),
+     *                  @OA\Property(property="class_id", type="integer", description="Optional class_id when matching by roll_no filename")
+     *              )
+     *          ),
+     *          @OA\JsonContent(
+     *              @OA\Property(
+     *                  property="items",
+     *                  type="array",
+     *                  @OA\Items(
+     *                      @OA\Property(property="student_id", type="integer", example=1),
+     *                      @OA\Property(property="admission_no", type="string", example="ADM001"),
+     *                      @OA\Property(property="photo", type="string", example="data:image/jpeg;base64,...")
+     *                  )
+     *              )
+     *          )
+     *      ),
+     *      @OA\Response(response=200, description="Bulk photos processed")
+     * )
+     */
+    public function bulkUploadPhotos(Request $request)
+    {
+        $files = $request->file('photos') ?? $request->file('files') ?? [];
+        if ($files instanceof \Illuminate\Http\UploadedFile) {
+            $files = [$files];
+        }
+        $items = $request->input('items', []);
+
+        if (empty($files) && empty($items)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Provide photos[] multipart files or items[] payload.',
+            ], 422);
+        }
+
+        $identifiers = $request->input('identifiers', $request->input('student_ids', []));
+        $classId = $request->input('class_id');
+        $uploaded = [];
+        $failed = [];
+
+        foreach ($files as $idx => $file) {
+            $origName = $file->getClientOriginalName();
+            $rawIdent = $identifiers[$idx] ?? pathinfo($origName, PATHINFO_FILENAME);
+            $ident = trim((string) $rawIdent);
+
+            $student = Student::where('admission_no', $ident)
+                ->orWhere('student_code', $ident)
+                ->when(is_numeric($ident), fn ($q) => $q->orWhere('id', (int) $ident))
+                ->when($classId, fn ($q) => $q->orWhere(fn ($sq) => $sq->where('class_id', $classId)->where('roll_no', $ident)))
+                ->first();
+
+            if (!$student) {
+                $failed[] = ['file' => $origName, 'identifier' => $ident, 'reason' => 'No matching student found'];
+                continue;
+            }
+
+            $photoPath = StudentPhotoService::upload(['photo' => $file], 'photo', 'uploads/student_photos', 'student_' . $student->id);
+            $student->update(['photo' => $photoPath]);
+
+            $uploaded[] = [
+                'id'           => $student->id,
+                'admission_no' => $student->admission_no,
+                'name'         => $student->full_name ?? trim($student->first_name . ' ' . $student->last_name),
+                'photo'        => $photoPath,
+            ];
+        }
+
+        foreach ($items as $idx => $row) {
+            $studentId = $row['student_id'] ?? $row['id'] ?? null;
+            $ident = $row['admission_no'] ?? $row['student_code'] ?? $row['identifier'] ?? null;
+
+            $student = $studentId
+                ? Student::find($studentId)
+                : ($ident ? Student::where('admission_no', $ident)->orWhere('student_code', $ident)->first() : null);
+
+            if (!$student) {
+                $failed[] = ['index' => $idx, 'identifier' => $studentId ?? $ident, 'reason' => 'No matching student found'];
+                continue;
+            }
+
+            $photoPath = StudentPhotoService::upload(['photo' => $row['photo'] ?? null], 'photo', 'uploads/student_photos', 'student_' . $student->id);
+            if (!$photoPath) {
+                $failed[] = ['index' => $idx, 'id' => $student->id, 'reason' => 'Invalid or empty photo'];
+                continue;
+            }
+
+            $student->update(['photo' => $photoPath]);
+            $uploaded[] = [
+                'id'           => $student->id,
+                'admission_no' => $student->admission_no,
+                'name'         => $student->full_name ?? trim($student->first_name . ' ' . $student->last_name),
+                'photo'        => $photoPath,
+            ];
+        }
+
+        return response()->json([
+            'success'        => true,
+            'message'        => count($uploaded) . ' student photo(s) uploaded successfully.',
+            'uploaded_count' => count($uploaded),
+            'failed_count'   => count($failed),
+            'uploaded'       => $uploaded,
+            'failed'         => $failed,
+        ]);
+    }
+
 }
