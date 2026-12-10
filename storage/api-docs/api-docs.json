@@ -10940,6 +10940,67 @@
                 ]
             }
         },
+        "/api/images/bulk-upload": {
+            "post": {
+                "tags": [
+                    "8. Communication & Utils - File"
+                ],
+                "summary": "Bulk upload images (with optional student/staff auto-matching by filename)",
+                "description": "Accepts multipart images[] (up to 50 images) or base64 data URIs. Optionally set match_by (none|admission_no|student_code|staff_code) to auto-link photos like ADM001.jpg to matching records.",
+                "operationId": "bulkUploadImages",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "images"
+                                ],
+                                "properties": {
+                                    "images[]": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary"
+                                        }
+                                    },
+                                    "module": {
+                                        "description": "Target folder under uploads/ (e.g. students, staff, gallery, general)",
+                                        "type": "string",
+                                        "example": "students"
+                                    },
+                                    "match_by": {
+                                        "description": "Optional filename match to auto-update Student/Staff photo",
+                                        "type": "string",
+                                        "enum": [
+                                            "none",
+                                            "admission_no",
+                                            "student_code",
+                                            "staff_code"
+                                        ],
+                                        "example": "none"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Images uploaded successfully"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/files/{id}": {
             "get": {
                 "tags": [

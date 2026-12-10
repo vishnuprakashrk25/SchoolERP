@@ -3,9 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Validator;
-use Illuminate\Http\Request;
 use App\Models\File;
+use App\Models\Staff;
+use App\Models\Student;
+use App\Services\StudentPhotoService;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File as FileSystem;
+use Illuminate\Support\Facades\Validator;
 
 class FileController extends Controller
 {
@@ -134,6 +139,160 @@ class FileController extends Controller
             'success' => true,
             'data' => $item
         ]);
+    }
+
+    /**
+     * @OA\Post(
+     *      path="/api/images/bulk-upload",
+     *      operationId="bulkUploadImages",
+     *      tags={"8. Communication & Utils - File"},
+     *      summary="Bulk upload images (with optional student/staff auto-matching by filename)",
+     *      description="Accepts multipart images[] (up to 50 images) or base64 data URIs. Optionally set match_by (none|admission_no|student_code|staff_code) to auto-link photos like ADM001.jpg to matching records.",
+     *      security={{"sanctum":{}}},
+     *      @OA\RequestBody(
+     *          required=true,
+     *          @OA\MediaType(
+     *              mediaType="multipart/form-data",
+     *              @OA\Schema(
+     *                  required={"images"},
+     *                  @OA\Property(
+     *                      property="images[]",
+     *                      type="array",
+     *                      @OA\Items(type="string", format="binary")
+     *                  ),
+     *                  @OA\Property(property="module", type="string", example="students", description="Target folder under uploads/ (e.g. students, staff, gallery, general)"),
+     *                  @OA\Property(property="match_by", type="string", enum={"none","admission_no","student_code","staff_code"}, example="none", description="Optional filename match to auto-update Student/Staff photo")
+     *              )
+     *          )
+     *      ),
+     *      @OA\Response(response=201, description="Images uploaded successfully"),
+     *      @OA\Response(response=422, description="Validation error")
+     * )
+     */
+    public function bulkUploadImages(Request $request)
+    {
+        $rawImages = $request->file('images') ?? $request->input('images');
+        if (!is_array($rawImages) || empty($rawImages)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please provide one or more images in images[].',
+            ], 422);
+        }
+
+        if (count($rawImages) > 50) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Maximum 50 images allowed per bulk upload.',
+            ], 422);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'module'   => 'nullable|string|max:60',
+            'match_by' => 'nullable|string|in:none,admission_no,student_code,staff_code',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['success' => false, 'errors' => $validator->errors()], 422);
+        }
+
+        $module = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $request->input('module', 'bulk_images')) ?: 'bulk_images';
+        $targetDir = 'uploads/' . $module;
+        $fullDir = public_path($targetDir);
+        FileSystem::ensureDirectoryExists($fullDir);
+
+        $matchBy = $request->input('match_by', 'none');
+        $uploadedBy = $request->user()?->id ?? 1;
+        $allowedExt = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+
+        $uploaded = [];
+        $errors = [];
+        $matchedCount = 0;
+
+        foreach ($rawImages as $idx => $item) {
+            try {
+                $originalName = null;
+                $relativePath = null;
+
+                if ($item instanceof UploadedFile) {
+                    if (!$item->isValid()) {
+                        $errors[] = ['index' => $idx, 'error' => 'Invalid uploaded file'];
+                        continue;
+                    }
+                    $ext = strtolower($item->getClientOriginalExtension());
+                    if (!in_array($ext, $allowedExt, true)) {
+                        $errors[] = ['index' => $idx, 'file' => $item->getClientOriginalName(), 'error' => 'Unsupported image format'];
+                        continue;
+                    }
+                    $originalName = $item->getClientOriginalName();
+                    $safeName = time() . '_' . uniqid() . '.' . $ext;
+                    $item->move($fullDir, $safeName);
+                    $relativePath = '/' . $targetDir . '/' . $safeName;
+                } elseif (is_string($item) && str_starts_with($item, 'data:image/')) {
+                    $saved = StudentPhotoService::upload(['img' => $item], 'img', $targetDir, 'bulk');
+                    if (!$saved) {
+                        $errors[] = ['index' => $idx, 'error' => 'Invalid base64 image'];
+                        continue;
+                    }
+                    $relativePath = '/' . ltrim($saved, '/');
+                    $originalName = basename($relativePath);
+                } else {
+                    $errors[] = ['index' => $idx, 'error' => 'Item must be an image file or base64 data URI'];
+                    continue;
+                }
+
+                $fileRecord = File::create([
+                    'file_name'   => $originalName,
+                    'file_path'   => $relativePath,
+                    'module'      => $module,
+                    'uploaded_by' => $uploadedBy,
+                ]);
+
+                $matchedRecord = null;
+                if ($matchBy !== 'none' && $originalName) {
+                    $stem = pathinfo($originalName, PATHINFO_FILENAME);
+                    if ($matchBy === 'admission_no') {
+                        $student = Student::where('admission_no', $stem)->first();
+                        if ($student) {
+                            $student->update(['photo' => $relativePath]);
+                            $matchedRecord = ['type' => 'student', 'id' => $student->id, 'admission_no' => $stem];
+                            $matchedCount++;
+                        }
+                    } elseif ($matchBy === 'student_code') {
+                        $student = Student::where('student_code', $stem)->first();
+                        if ($student) {
+                            $student->update(['photo' => $relativePath]);
+                            $matchedRecord = ['type' => 'student', 'id' => $student->id, 'student_code' => $stem];
+                            $matchedCount++;
+                        }
+                    } elseif ($matchBy === 'staff_code') {
+                        $staff = Staff::where('staff_code', $stem)->first();
+                        if ($staff) {
+                            $staff->update(['photo' => $relativePath]);
+                            $matchedRecord = ['type' => 'staff', 'id' => $staff->id, 'staff_code' => $stem];
+                            $matchedCount++;
+                        }
+                    }
+                }
+
+                $uploaded[] = [
+                    'id'             => $fileRecord->id,
+                    'original_name'  => $originalName,
+                    'file_path'      => $relativePath,
+                    'url'            => url($relativePath),
+                    'matched_record' => $matchedRecord,
+                ];
+            } catch (\Throwable $e) {
+                $errors[] = ['index' => $idx, 'error' => $e->getMessage()];
+            }
+        }
+
+        return response()->json([
+            'success'        => true,
+            'uploaded_count' => count($uploaded),
+            'matched_count'  => $matchedCount,
+            'failed_count'   => count($errors),
+            'data'           => $uploaded,
+            'errors'         => $errors,
+        ], 201);
     }
 
     /**

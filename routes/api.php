@@ -383,6 +383,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('message-threads', MessageThreadController::class);
     // utility
     Route::apiResource('bulk-print-logs', BulkPrintLogController::class);
+    Route::post('images/bulk-upload', [FileController::class, 'bulkUploadImages']);
+    Route::post('files/bulk-images', [FileController::class, 'bulkUploadImages']);
     Route::apiResource('files', FileController::class);
 
     // dashboard
