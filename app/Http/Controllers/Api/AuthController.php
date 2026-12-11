@@ -305,6 +305,162 @@ class AuthController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Post(
+     *      path="/api/profile",
+     *      operationId="updateMyProfile",
+     *      tags={"0. Authentication - Auth"},
+     *      summary="Update logged-in user's own profile (name, phone, address, photo, password)",
+     *      description="Allows any authenticated user (staff, teacher, student, parent, admin) to update their own profile and photo.",
+     *      security={{"sanctum":{}}},
+     *      @OA\RequestBody(
+     *          required=true,
+     *          @OA\MediaType(
+     *              mediaType="multipart/form-data",
+     *              @OA\Schema(
+     *                  @OA\Property(property="name", type="string", example="John Doe"),
+     *                  @OA\Property(property="full_name", type="string", example="John Doe"),
+     *                  @OA\Property(property="phone", type="string", example="+91 9876543210"),
+     *                  @OA\Property(property="address", type="string", example="123 Main St"),
+     *                  @OA\Property(property="photo", type="string", format="binary"),
+     *                  @OA\Property(property="password", type="string", example="newpassword123")
+     *              )
+     *          ),
+     *          @OA\JsonContent(
+     *              @OA\Property(property="name", type="string", example="John Doe"),
+     *              @OA\Property(property="full_name", type="string", example="John Doe"),
+     *              @OA\Property(property="phone", type="string", example="+91 9876543210"),
+     *              @OA\Property(property="address", type="string", example="123 Main St"),
+     *              @OA\Property(property="photo", type="string", example="data:image/jpeg;base64,..."),
+     *              @OA\Property(property="password", type="string", example="newpassword123")
+     *          )
+     *      ),
+     *      @OA\Response(response=200, description="Profile updated successfully"),
+     *      @OA\Response(response=422, description="Validation error")
+     * )
+     */
+    public function updateProfile(Request $request)
+    {
+        $user = $request->user();
+
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+            'name'      => 'nullable|string|max:255',
+            'full_name' => 'nullable|string|max:255',
+            'phone'     => 'nullable|string|max:30',
+            'address'   => 'nullable|string|max:500',
+            'photo'     => 'nullable',
+            'password'  => 'nullable|string|min:6',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        $userUpdate = [];
+        if ($request->filled('full_name') || $request->filled('name')) {
+            $fullName = $request->input('full_name') ?? $request->input('name');
+            $userUpdate['name'] = $fullName;
+            $userUpdate['full_name'] = $fullName;
+        }
+        if ($request->filled('password')) {
+            $userUpdate['password'] = \Illuminate\Support\Facades\Hash::make($request->input('password'));
+        }
+        if (!empty($userUpdate)) {
+            $user->update($userUpdate);
+        }
+
+        $photoPath = null;
+        if ($request->hasFile('photo') || $request->filled('photo')) {
+            $photoPath = \App\Services\StudentPhotoService::upload($request, 'photo', 'uploads/user_photos', 'user_' . $user->id);
+            if ($photoPath && !str_starts_with($photoPath, '/')) {
+                $photoPath = '/' . $photoPath;
+            }
+        }
+
+        $profileData = [];
+        if ($request->filled('phone')) {
+            $profileData['phone'] = $request->input('phone');
+        }
+        if ($request->filled('address')) {
+            $profileData['address'] = $request->input('address');
+        }
+        if ($photoPath) {
+            $profileData['photo'] = $photoPath;
+        }
+
+        if (!empty($profileData)) {
+            $profileData['updated_at'] = now();
+            $existing = \Illuminate\Support\Facades\DB::table('user_profiles')->where('user_id', $user->id)->first();
+            if ($existing) {
+                \Illuminate\Support\Facades\DB::table('user_profiles')->where('user_id', $user->id)->update($profileData);
+            } else {
+                $profileData['user_id'] = $user->id;
+                $profileData['created_at'] = now();
+                \Illuminate\Support\Facades\DB::table('user_profiles')->insert($profileData);
+            }
+        }
+
+        // Sync linked Staff record if present
+        $staff = \App\Models\Staff::where('user_id', $user->id)->orWhere('email', $user->email)->first();
+        if ($staff) {
+            $staffUpdate = [];
+            if (!empty($userUpdate['full_name'])) {
+                $staffUpdate['full_name'] = $userUpdate['full_name'];
+            }
+            if ($request->filled('phone')) {
+                $staffUpdate['phone'] = $request->input('phone');
+            }
+            if ($request->filled('address')) {
+                $staffUpdate['current_address'] = $request->input('address');
+            }
+            if ($photoPath) {
+                $staffUpdate['photo'] = $photoPath;
+            }
+            if (!empty($staffUpdate)) {
+                $staff->update($staffUpdate);
+            }
+        }
+
+        // Sync linked Student record if present
+        $student = \App\Models\Student::where('user_id', $user->id)->orWhere('email', $user->email)->first();
+        if ($student) {
+            $studentUpdate = [];
+            if (!empty($userUpdate['full_name'])) {
+                $studentUpdate['full_name'] = $userUpdate['full_name'];
+            }
+            if ($request->filled('phone')) {
+                $studentUpdate['phone'] = $request->input('phone');
+            }
+            if ($request->filled('address')) {
+                $studentUpdate['current_address'] = $request->input('address');
+            }
+            if ($photoPath) {
+                $studentUpdate['photo'] = $photoPath;
+            }
+            if (!empty($studentUpdate)) {
+                $student->update($studentUpdate);
+            }
+        }
+
+        $profile = \Illuminate\Support\Facades\DB::table('user_profiles')->where('user_id', $user->id)->first();
+        $user->refresh();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profile updated successfully',
+            'data'    => [
+                'user'    => $user,
+                'profile' => $profile,
+                'phone'   => $profile->phone ?? $staff?->phone ?? $student?->phone ?? null,
+                'address' => $profile->address ?? $staff?->current_address ?? $student?->current_address ?? null,
+                'photo'   => $profile->photo ?? $staff?->photo ?? $student?->photo ?? null,
+            ],
+        ]);
+    }
+
     /*
     |--------------------------------------------------------------------------
     | PASSWORD RESET

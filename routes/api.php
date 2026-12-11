@@ -137,6 +137,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/profile', [AuthController::class, 'updateProfile']);
+    Route::put('/profile', [AuthController::class, 'updateProfile']);
 
     // Global Search
     Route::get('/search', [GlobalSearchController::class, 'search']);
@@ -244,6 +246,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('staff-departments', StaffDepartmentController::class);
     Route::post('staff/bulk', [StaffController::class, 'bulkStore']);
     Route::post('staff/bulk-photos', [StaffController::class, 'bulkUploadPhotos']);
+    Route::post('staff/{id}', [StaffController::class, 'update']);
     Route::get('staff/{id}/attendances', [StaffController::class, 'attendances']);
     Route::get('staff/{id}/attendance', [StaffController::class, 'attendances']);
     Route::apiResource('staff', StaffController::class);

@@ -350,9 +350,11 @@ class StaffController extends Controller
         
         // Handle direct public file uploads
         if ($request->hasFile('photo')) {
+            $uploadDir = public_path('uploads/staff_photos');
+            \Illuminate\Support\Facades\File::ensureDirectoryExists($uploadDir);
             $file = $request->file('photo');
             $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('uploads/staff_photos'), $filename);
+            $file->move($uploadDir, $filename);
             $data['photo'] = '/uploads/staff_photos/' . $filename;
         }
         if ($request->hasFile('resume')) {
@@ -795,9 +797,11 @@ class StaffController extends Controller
         
         // Handle direct public file uploads
         if ($request->hasFile('photo')) {
+            $uploadDir = public_path('uploads/staff_photos');
+            \Illuminate\Support\Facades\File::ensureDirectoryExists($uploadDir);
             $file = $request->file('photo');
             $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('uploads/staff_photos'), $filename);
+            $file->move($uploadDir, $filename);
             $data['photo'] = '/uploads/staff_photos/' . $filename;
         }
         if ($request->hasFile('resume')) {
@@ -837,6 +841,25 @@ class StaffController extends Controller
                 $userUpdate['email'] = $request->email;
             }
             $item->user->update($userUpdate);
+
+            $profileData = [];
+            if (!empty($data['phone'])) {
+                $profileData['phone'] = $data['phone'];
+            }
+            if (!empty($data['photo'])) {
+                $profileData['photo'] = $data['photo'];
+            }
+            if (!empty($profileData)) {
+                $profileData['updated_at'] = now();
+                $existingProfile = \Illuminate\Support\Facades\DB::table('user_profiles')->where('user_id', $item->user->id)->first();
+                if ($existingProfile) {
+                    \Illuminate\Support\Facades\DB::table('user_profiles')->where('user_id', $item->user->id)->update($profileData);
+                } else {
+                    $profileData['user_id'] = $item->user->id;
+                    $profileData['created_at'] = now();
+                    \Illuminate\Support\Facades\DB::table('user_profiles')->insert($profileData);
+                }
+            }
 
             if (isset($data['role'])) {
                 try {
