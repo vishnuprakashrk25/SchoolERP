@@ -390,9 +390,9 @@ class ClassController extends Controller
 
         $class->update($input);
 
-        if ($request->has('sections') && is_array($request->sections)) {
+        if (($request->has('sections') || $request->has('section_ids')) && is_array($rawSections = $request->input('sections', $request->input('section_ids', [])))) {
             $existingSections = $class->sections()->get()->keyBy('name');
-            $incomingNames = $this->resolveSectionNames($request->sections);
+            $incomingNames = $this->resolveSectionNames($rawSections);
 
             // Add new sections that do not exist yet
             foreach ($incomingNames as $secName) {
