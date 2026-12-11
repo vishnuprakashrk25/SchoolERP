@@ -15450,22 +15450,61 @@
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "sender_id",
-                                    "receiver_id",
                                     "message"
                                 ],
                                 "properties": {
                                     "sender_id": {
+                                        "description": "Defaults to authenticated user if omitted",
                                         "type": "integer",
-                                        "example": "1"
+                                        "example": 1
                                     },
                                     "receiver_id": {
+                                        "description": "Single recipient user ID",
                                         "type": "integer",
-                                        "example": "1"
+                                        "example": 2,
+                                        "nullable": true
+                                    },
+                                    "receiver_ids": {
+                                        "description": "Multiple recipient user IDs",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "example": [
+                                            2,
+                                            3
+                                        ]
+                                    },
+                                    "roles": {
+                                        "description": "Send to all users with these roles (or 'all')",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "example": [
+                                            "teacher",
+                                            "parent"
+                                        ]
+                                    },
+                                    "role": {
+                                        "description": "Single role alias",
+                                        "type": "string",
+                                        "example": "parent",
+                                        "nullable": true
+                                    },
+                                    "class_id": {
+                                        "description": "Optional class filter for student/parent role messaging",
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "section_id": {
+                                        "description": "Optional section filter for student/parent role messaging",
+                                        "type": "integer",
+                                        "nullable": true
                                     },
                                     "message": {
                                         "type": "string",
-                                        "example": "message"
+                                        "example": "School will remain closed tomorrow."
                                     }
                                 },
                                 "type": "object"
@@ -15649,22 +15688,61 @@
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "sender_id",
-                                    "receiver_id",
                                     "message"
                                 ],
                                 "properties": {
                                     "sender_id": {
+                                        "description": "Defaults to authenticated user if omitted",
                                         "type": "integer",
-                                        "example": "1"
+                                        "example": 1
                                     },
                                     "receiver_id": {
+                                        "description": "Single recipient user ID",
                                         "type": "integer",
-                                        "example": "1"
+                                        "example": 2,
+                                        "nullable": true
+                                    },
+                                    "receiver_ids": {
+                                        "description": "Multiple recipient user IDs",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "example": [
+                                            2,
+                                            3
+                                        ]
+                                    },
+                                    "roles": {
+                                        "description": "Send to all users with these roles (or 'all')",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "example": [
+                                            "teacher",
+                                            "parent"
+                                        ]
+                                    },
+                                    "role": {
+                                        "description": "Single role alias",
+                                        "type": "string",
+                                        "example": "parent",
+                                        "nullable": true
+                                    },
+                                    "class_id": {
+                                        "description": "Optional class filter for student/parent role messaging",
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "section_id": {
+                                        "description": "Optional section filter for student/parent role messaging",
+                                        "type": "integer",
+                                        "nullable": true
                                     },
                                     "message": {
                                         "type": "string",
-                                        "example": "message"
+                                        "example": "School will remain closed tomorrow."
                                     }
                                 },
                                 "type": "object"
