@@ -2629,9 +2629,9 @@
                 "tags": [
                     "0. Authentication - Auth"
                 ],
-                "summary": "Update logged-in user's own profile (name, phone, address, photo, password)",
-                "description": "Allows any authenticated user (staff, teacher, student, parent, admin) to update their own profile and photo.",
-                "operationId": "updateMyProfile",
+                "summary": "Update authenticated user's own profile (Staff / Teacher / User)",
+                "description": "Allows any logged-in user (including staff/teachers) to update their own name, email, phone, address, photo, or password and syncs linked staff/student/user_profiles records.",
+                "operationId": "updateOwnProfile",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -2640,11 +2640,24 @@
                                 "properties": {
                                     "name": {
                                         "type": "string",
-                                        "example": "John Doe"
+                                        "example": "Sarah Connor"
                                     },
                                     "full_name": {
                                         "type": "string",
-                                        "example": "John Doe"
+                                        "example": "Sarah Connor"
+                                    },
+                                    "first_name": {
+                                        "type": "string",
+                                        "example": "Sarah"
+                                    },
+                                    "last_name": {
+                                        "type": "string",
+                                        "example": "Connor"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "sarah@school.com"
                                     },
                                     "phone": {
                                         "type": "string",
@@ -2655,12 +2668,17 @@
                                         "example": "123 Main St"
                                     },
                                     "photo": {
+                                        "description": "Profile image file or base64",
                                         "type": "string",
                                         "format": "binary"
                                     },
+                                    "current_password": {
+                                        "description": "Required only when changing password",
+                                        "type": "string"
+                                    },
                                     "password": {
-                                        "type": "string",
-                                        "example": "newpassword123"
+                                        "description": "New password (min 6 chars)",
+                                        "type": "string"
                                     }
                                 },
                                 "type": "object"
@@ -2671,11 +2689,16 @@
                                 "properties": {
                                     "name": {
                                         "type": "string",
-                                        "example": "John Doe"
+                                        "example": "Sarah Connor"
                                     },
                                     "full_name": {
                                         "type": "string",
-                                        "example": "John Doe"
+                                        "example": "Sarah Connor"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "sarah@school.com"
                                     },
                                     "phone": {
                                         "type": "string",
@@ -2689,9 +2712,11 @@
                                         "type": "string",
                                         "example": "data:image/jpeg;base64,..."
                                     },
+                                    "current_password": {
+                                        "type": "string"
+                                    },
                                     "password": {
-                                        "type": "string",
-                                        "example": "newpassword123"
+                                        "type": "string"
                                     }
                                 },
                                 "type": "object"

@@ -137,8 +137,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
-    Route::post('/profile', [AuthController::class, 'updateProfile']);
-    Route::put('/profile', [AuthController::class, 'updateProfile']);
+    Route::match(['post', 'put'], '/profile', [AuthController::class, 'updateProfile']);
+    Route::match(['post', 'put'], '/me/profile', [AuthController::class, 'updateProfile']);
 
     // Global Search
     Route::get('/search', [GlobalSearchController::class, 'search']);

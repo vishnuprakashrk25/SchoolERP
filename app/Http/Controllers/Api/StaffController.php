@@ -350,11 +350,9 @@ class StaffController extends Controller
         
         // Handle direct public file uploads
         if ($request->hasFile('photo')) {
-            $uploadDir = public_path('uploads/staff_photos');
-            \Illuminate\Support\Facades\File::ensureDirectoryExists($uploadDir);
             $file = $request->file('photo');
             $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-            $file->move($uploadDir, $filename);
+            $file->move(public_path('uploads/staff_photos'), $filename);
             $data['photo'] = '/uploads/staff_photos/' . $filename;
         }
         if ($request->hasFile('resume')) {
@@ -797,11 +795,9 @@ class StaffController extends Controller
         
         // Handle direct public file uploads
         if ($request->hasFile('photo')) {
-            $uploadDir = public_path('uploads/staff_photos');
-            \Illuminate\Support\Facades\File::ensureDirectoryExists($uploadDir);
             $file = $request->file('photo');
             $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-            $file->move($uploadDir, $filename);
+            $file->move(public_path('uploads/staff_photos'), $filename);
             $data['photo'] = '/uploads/staff_photos/' . $filename;
         }
         if ($request->hasFile('resume')) {
@@ -842,22 +838,25 @@ class StaffController extends Controller
             }
             $item->user->update($userUpdate);
 
-            $profileData = [];
+            $profileSync = [];
             if (!empty($data['phone'])) {
-                $profileData['phone'] = $data['phone'];
+                $profileSync['phone'] = $data['phone'];
+            }
+            if (!empty($data['current_address'])) {
+                $profileSync['address'] = $data['current_address'];
             }
             if (!empty($data['photo'])) {
-                $profileData['photo'] = $data['photo'];
+                $profileSync['photo'] = $data['photo'];
             }
-            if (!empty($profileData)) {
-                $profileData['updated_at'] = now();
-                $existingProfile = \Illuminate\Support\Facades\DB::table('user_profiles')->where('user_id', $item->user->id)->first();
-                if ($existingProfile) {
-                    \Illuminate\Support\Facades\DB::table('user_profiles')->where('user_id', $item->user->id)->update($profileData);
+            if (!empty($profileSync)) {
+                $profileSync['updated_at'] = now();
+                $exists = \Illuminate\Support\Facades\DB::table('user_profiles')->where('user_id', $item->user->id)->exists();
+                if ($exists) {
+                    \Illuminate\Support\Facades\DB::table('user_profiles')->where('user_id', $item->user->id)->update($profileSync);
                 } else {
-                    $profileData['user_id'] = $item->user->id;
-                    $profileData['created_at'] = now();
-                    \Illuminate\Support\Facades\DB::table('user_profiles')->insert($profileData);
+                    $profileSync['user_id'] = $item->user->id;
+                    $profileSync['created_at'] = now();
+                    \Illuminate\Support\Facades\DB::table('user_profiles')->insert($profileSync);
                 }
             }
 
