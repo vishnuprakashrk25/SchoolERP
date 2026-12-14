@@ -222,7 +222,11 @@ class ClassController extends Controller
             }
         }
 
-        $class->load(['academicYear', 'category:id,name', 'sections']);
+        $class->loadCount('students')->load([
+            'academicYear',
+            'category:id,name',
+            'sections' => fn ($q) => $q->withCount('students'),
+        ]);
 
         return response()->json([
             'success'=>true,
@@ -390,7 +394,11 @@ class ClassController extends Controller
 
         $class->update($input);
 
-        if (($request->has('sections') || $request->has('section_ids')) && is_array($rawSections = $request->input('sections', $request->input('section_ids', [])))) {
+        $rawSections = $request->has('sections')
+            ? $request->input('sections')
+            : ($request->has('section_ids') ? $request->input('section_ids') : null);
+
+        if (is_array($rawSections)) {
             $existingSections = $class->sections()->get()->keyBy('name');
             $incomingNames = $this->resolveSectionNames($rawSections);
 
@@ -415,7 +423,12 @@ class ClassController extends Controller
             }
         }
 
-        $class->load(['academicYear', 'academicCategory:id,name,description', 'category:id,name', 'sections']);
+        $class->loadCount('students')->load([
+            'academicYear',
+            'academicCategory:id,name,description',
+            'category:id,name',
+            'sections' => fn ($q) => $q->withCount('students'),
+        ]);
 
         return response()->json([
             'success'=>true,
@@ -476,7 +489,13 @@ class ClassController extends Controller
         $numericIds = [];
         $names = [];
         foreach ($rawSections as $val) {
-            if (is_numeric($val)) {
+            if (is_array($val)) {
+                if (!empty($val['name'])) {
+                    $names[] = trim((string) $val['name']);
+                } elseif (!empty($val['id']) && is_numeric($val['id'])) {
+                    $numericIds[] = (int) $val['id'];
+                }
+            } elseif (is_numeric($val)) {
                 $numericIds[] = (int) $val;
             } elseif (is_string($val) && trim($val) !== '') {
                 $names[] = trim($val);
