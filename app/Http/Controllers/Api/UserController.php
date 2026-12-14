@@ -14,7 +14,7 @@ class UserController extends Controller
 {
     public function __construct()
     {
-        $this->middleware(['auth:sanctum', 'role:super-admin|admin']);
+        $this->middleware(['auth:sanctum', 'role:super-admin|admin'])->except(['myProfile', 'updateMyProfile']);
     }
 
     /**
@@ -547,6 +547,180 @@ class UserController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Deleted'
+        ]);
+    }
+
+    /**
+     * @OA\Get(
+     *      path="/api/profile",
+     *      operationId="getMyProfile",
+     *      tags={"1. Core System - User"},
+     *      summary="Get authenticated user's profile",
+     *      description="Returns the logged-in user's details, user_profiles (phone, address, photo), roles, and linked staff/student profile",
+     *      security={{"sanctum":{}}},
+     *      @OA\Response(response=200, description="Successful operation")
+     * )
+     */
+    public function myProfile(Request $request)
+    {
+        $user = $request->user();
+        $user->load(['roles', 'staff', 'student']);
+        $profile = DB::table('user_profiles')->where('user_id', $user->id)->first();
+
+        if ($profile) {
+            if (!isset($user->phone) && !empty($profile->phone)) {
+                $user->setAttribute('phone', $profile->phone);
+            }
+            if (!isset($user->photo) && !empty($profile->photo)) {
+                $user->setAttribute('photo', $profile->photo);
+            }
+            $user->setAttribute('address', $profile->address ?? null);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data'    => $user,
+            'profile' => $profile,
+        ]);
+    }
+
+    /**
+     * @OA\Post(
+     *      path="/api/profile",
+     *      operationId="updateMyProfile",
+     *      tags={"1. Core System - User"},
+     *      summary="Update authenticated user's own profile (Staff, Teacher, Admin, etc.)",
+     *      description="Allows any logged-in user/staff to update their own name, email, phone, address, photo, or password",
+     *      security={{"sanctum":{}}},
+     *      @OA\RequestBody(
+     *          required=true,
+     *          @OA\MediaType(
+     *              mediaType="multipart/form-data",
+     *              @OA\Schema(
+     *                  @OA\Property(property="name", type="string", example="Sarah Connor"),
+     *                  @OA\Property(property="full_name", type="string", example="Sarah Connor"),
+     *                  @OA\Property(property="email", type="string", example="sarah@school.com"),
+     *                  @OA\Property(property="phone", type="string", example="+91 9876543210"),
+     *                  @OA\Property(property="address", type="string", example="123 Main Street"),
+     *                  @OA\Property(property="photo", type="string", format="binary", description="Profile photo image file"),
+     *                  @OA\Property(property="current_password", type="string", description="Required when changing password"),
+     *                  @OA\Property(property="password", type="string", description="New password (min 6 chars)")
+     *              )
+     *          ),
+     *          @OA\JsonContent(
+     *              @OA\Property(property="name", type="string", example="Sarah Connor"),
+     *              @OA\Property(property="full_name", type="string", example="Sarah Connor"),
+     *              @OA\Property(property="email", type="string", example="sarah@school.com"),
+     *              @OA\Property(property="phone", type="string", example="+91 9876543210"),
+     *              @OA\Property(property="address", type="string", example="123 Main Street"),
+     *              @OA\Property(property="photo", type="string", example="/uploads/user_photos/photo.jpg"),
+     *              @OA\Property(property="current_password", type="string"),
+     *              @OA\Property(property="password", type="string")
+     *          )
+     *      ),
+     *      @OA\Response(response=200, description="Profile updated successfully")
+     * )
+     */
+    public function updateMyProfile(Request $request)
+    {
+        $user = $request->user();
+
+        $validator = Validator::make($request->all(), [
+            'name'             => 'nullable|string|max:255',
+            'full_name'        => 'nullable|string|max:255',
+            'email'            => 'sometimes|required|email|unique:users,email,' . $user->id,
+            'phone'            => 'nullable|string|max:30',
+            'address'          => 'nullable|string|max:255',
+            'photo'            => 'nullable',
+            'current_password' => 'nullable|string',
+            'password'         => 'nullable|string|min:6',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        $input = $request->only(['name', 'full_name', 'email', 'phone', 'address', 'photo', 'password']);
+
+        if (isset($input['full_name']) || isset($input['name'])) {
+            $fullName = $input['full_name'] ?? $input['name'];
+            $input['name'] = $fullName;
+            $input['full_name'] = $fullName;
+        }
+
+        if (!empty($input['password'])) {
+            if ($request->filled('current_password') && !\Illuminate\Support\Facades\Hash::check($request->input('current_password'), $user->password)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Current password is incorrect.',
+                ], 422);
+            }
+            $input['password'] = \Illuminate\Support\Facades\Hash::make($input['password']);
+        } else {
+            unset($input['password']);
+        }
+
+        if ($request->hasFile('photo')) {
+            $input['photo'] = $this->handlePhotoUpload($request->file('photo'));
+        }
+
+        $phone = $input['phone'] ?? null;
+        $photo = $input['photo'] ?? null;
+        $address = $input['address'] ?? null;
+
+        $userData = $this->filterUserColumns($input);
+        unset($userData['address']);
+        if (!empty($userData)) {
+            $user->update($userData);
+        }
+
+        // Update user_profiles (including address)
+        $profileUpdate = [];
+        if ($phone !== null) {
+            $profileUpdate['phone'] = $phone;
+        }
+        if ($photo !== null) {
+            $profileUpdate['photo'] = $photo;
+        }
+        if ($address !== null) {
+            $profileUpdate['address'] = $address;
+        }
+        if (!empty($profileUpdate)) {
+            $profileUpdate['updated_at'] = now();
+            $existingProfile = DB::table('user_profiles')->where('user_id', $user->id)->first();
+            if ($existingProfile) {
+                DB::table('user_profiles')->where('user_id', $user->id)->update($profileUpdate);
+            } else {
+                $profileUpdate['user_id'] = $user->id;
+                $profileUpdate['created_at'] = now();
+                DB::table('user_profiles')->insert($profileUpdate);
+            }
+        }
+
+        // Sync linked Staff or Student profile
+        $assignedRoles = $user->getRoleNames()->toArray();
+        $this->syncProfileRecord($user, $assignedRoles, $phone, $photo);
+
+        $user->load(['roles', 'staff', 'student']);
+        $profile = DB::table('user_profiles')->where('user_id', $user->id)->first();
+        if ($profile) {
+            if (!isset($user->phone) && !empty($profile->phone)) {
+                $user->setAttribute('phone', $profile->phone);
+            }
+            if (!isset($user->photo) && !empty($profile->photo)) {
+                $user->setAttribute('photo', $profile->photo);
+            }
+            $user->setAttribute('address', $profile->address ?? null);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profile updated successfully',
+            'data'    => $user,
+            'profile' => $profile,
         ]);
     }
 }

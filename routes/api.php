@@ -137,8 +137,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
-    Route::match(['post', 'put'], '/profile', [AuthController::class, 'updateProfile']);
-    Route::match(['post', 'put'], '/me/profile', [AuthController::class, 'updateProfile']);
 
     // Global Search
     Route::get('/search', [GlobalSearchController::class, 'search']);
@@ -158,6 +156,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('academic-years', AcademicYearController::class);
     Route::apiResource('users', UserController::class);
     Route::post('users/{id}', [UserController::class, 'update']);
+    Route::get('profile', [UserController::class, 'myProfile']);
+    Route::post('profile', [UserController::class, 'updateMyProfile']);
+    Route::put('profile', [UserController::class, 'updateMyProfile']);
 
     // User Activity & Audit Logs
     Route::get('user-activities/login-history', [UserActivityController::class, 'loginHistory']);
@@ -246,7 +247,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('staff-departments', StaffDepartmentController::class);
     Route::post('staff/bulk', [StaffController::class, 'bulkStore']);
     Route::post('staff/bulk-photos', [StaffController::class, 'bulkUploadPhotos']);
-    Route::post('staff/{id}', [StaffController::class, 'update']);
     Route::get('staff/{id}/attendances', [StaffController::class, 'attendances']);
     Route::get('staff/{id}/attendance', [StaffController::class, 'attendances']);
     Route::apiResource('staff', StaffController::class);

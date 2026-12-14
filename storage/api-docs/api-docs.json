@@ -2624,121 +2624,6 @@
                 ]
             }
         },
-        "/api/profile": {
-            "post": {
-                "tags": [
-                    "0. Authentication - Auth"
-                ],
-                "summary": "Update authenticated user's own profile (Staff / Teacher / User)",
-                "description": "Allows any logged-in user (including staff/teachers) to update their own name, email, phone, address, photo, or password and syncs linked staff/student/user_profiles records.",
-                "operationId": "updateOwnProfile",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "multipart/form-data": {
-                            "schema": {
-                                "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "example": "Sarah Connor"
-                                    },
-                                    "full_name": {
-                                        "type": "string",
-                                        "example": "Sarah Connor"
-                                    },
-                                    "first_name": {
-                                        "type": "string",
-                                        "example": "Sarah"
-                                    },
-                                    "last_name": {
-                                        "type": "string",
-                                        "example": "Connor"
-                                    },
-                                    "email": {
-                                        "type": "string",
-                                        "format": "email",
-                                        "example": "sarah@school.com"
-                                    },
-                                    "phone": {
-                                        "type": "string",
-                                        "example": "+91 9876543210"
-                                    },
-                                    "address": {
-                                        "type": "string",
-                                        "example": "123 Main St"
-                                    },
-                                    "photo": {
-                                        "description": "Profile image file or base64",
-                                        "type": "string",
-                                        "format": "binary"
-                                    },
-                                    "current_password": {
-                                        "description": "Required only when changing password",
-                                        "type": "string"
-                                    },
-                                    "password": {
-                                        "description": "New password (min 6 chars)",
-                                        "type": "string"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        },
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "example": "Sarah Connor"
-                                    },
-                                    "full_name": {
-                                        "type": "string",
-                                        "example": "Sarah Connor"
-                                    },
-                                    "email": {
-                                        "type": "string",
-                                        "format": "email",
-                                        "example": "sarah@school.com"
-                                    },
-                                    "phone": {
-                                        "type": "string",
-                                        "example": "+91 9876543210"
-                                    },
-                                    "address": {
-                                        "type": "string",
-                                        "example": "123 Main St"
-                                    },
-                                    "photo": {
-                                        "type": "string",
-                                        "example": "data:image/jpeg;base64,..."
-                                    },
-                                    "current_password": {
-                                        "type": "string"
-                                    },
-                                    "password": {
-                                        "type": "string"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Profile updated successfully"
-                    },
-                    "422": {
-                        "description": "Validation error"
-                    }
-                },
-                "security": [
-                    {
-                        "sanctum": []
-                    }
-                ]
-            }
-        },
         "/api/forgot-password": {
             "post": {
                 "tags": [
@@ -32147,6 +32032,126 @@
                     },
                     "404": {
                         "description": "Resource Not Found"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/profile": {
+            "get": {
+                "tags": [
+                    "1. Core System - User"
+                ],
+                "summary": "Get authenticated user's profile",
+                "description": "Returns the logged-in user's details, user_profiles (phone, address, photo), roles, and linked staff/student profile",
+                "operationId": "getMyProfile",
+                "responses": {
+                    "200": {
+                        "description": "Successful operation"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "1. Core System - User"
+                ],
+                "summary": "Update authenticated user's own profile (Staff, Teacher, Admin, etc.)",
+                "description": "Allows any logged-in user/staff to update their own name, email, phone, address, photo, or password",
+                "operationId": "updateMyProfile",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Sarah Connor"
+                                    },
+                                    "full_name": {
+                                        "type": "string",
+                                        "example": "Sarah Connor"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "example": "sarah@school.com"
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "example": "+91 9876543210"
+                                    },
+                                    "address": {
+                                        "type": "string",
+                                        "example": "123 Main Street"
+                                    },
+                                    "photo": {
+                                        "description": "Profile photo image file",
+                                        "type": "string",
+                                        "format": "binary"
+                                    },
+                                    "current_password": {
+                                        "description": "Required when changing password",
+                                        "type": "string"
+                                    },
+                                    "password": {
+                                        "description": "New password (min 6 chars)",
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        },
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Sarah Connor"
+                                    },
+                                    "full_name": {
+                                        "type": "string",
+                                        "example": "Sarah Connor"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "example": "sarah@school.com"
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "example": "+91 9876543210"
+                                    },
+                                    "address": {
+                                        "type": "string",
+                                        "example": "123 Main Street"
+                                    },
+                                    "photo": {
+                                        "type": "string",
+                                        "example": "/uploads/user_photos/photo.jpg"
+                                    },
+                                    "current_password": {
+                                        "type": "string"
+                                    },
+                                    "password": {
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Profile updated successfully"
                     }
                 },
                 "security": [
