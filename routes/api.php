@@ -156,9 +156,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('academic-years', AcademicYearController::class);
     Route::apiResource('users', UserController::class);
     Route::post('users/{id}', [UserController::class, 'update']);
-    Route::get('profile', [UserController::class, 'myProfile']);
-    Route::post('profile', [UserController::class, 'updateMyProfile']);
-    Route::put('profile', [UserController::class, 'updateMyProfile']);
 
     // User Activity & Audit Logs
     Route::get('user-activities/login-history', [UserActivityController::class, 'loginHistory']);
@@ -219,8 +216,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::match(['get', 'post'], 'students/check-email', [StudentController::class, 'checkEmail']);
     Route::match(['get', 'post'], 'check-email', [StudentController::class, 'checkEmail']);
 
+    Route::get('students/disabled', [StudentController::class, 'disabledIndex']);
     Route::post('students/bulk', [StudentController::class, 'bulkStore']);
     Route::post('students/bulk-photos', [StudentController::class, 'bulkUploadPhotos']);
+    Route::post('students/{id}/disable', [StudentController::class, 'disable']);
+    Route::post('students/{id}/enable', [StudentController::class, 'enable']);
     Route::post('students/{id}', [StudentController::class, 'update']);
     Route::apiResource('students', StudentController::class);
     Route::apiResource('student-parents', StudentParentController::class);

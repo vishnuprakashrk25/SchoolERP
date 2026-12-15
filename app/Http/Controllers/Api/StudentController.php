@@ -178,6 +178,15 @@ class StudentController extends Controller
             'studentIncidents:id,student_id,point,is_negative'
         ]);
 
+        // Exclude disabled students from active student list by default
+        if ($request->filled('is_disabled')) {
+            $query->where('students.is_disabled', $request->boolean('is_disabled'));
+        } elseif (!$request->boolean('include_disabled')) {
+            $query->where(function ($q) {
+                $q->where('students.is_disabled', false)->orWhereNull('students.is_disabled');
+            });
+        }
+
         // Academic Year, Class, Section Filters
         if ($request->filled('academic_year_id') || !empty($classId) || !empty($sectionId)) {
             $query->where(function ($mainQ) use ($request, $classId, $sectionId) {
@@ -2705,6 +2714,167 @@ class StudentController extends Controller
             'failed_count'   => count($failed),
             'uploaded'       => $uploaded,
             'failed'         => $failed,
+        ]);
+    }
+
+    /**
+     * @OA\Get(
+     *      path="/api/students/disabled",
+     *      operationId="getDisabledStudentsList",
+     *      tags={"2. Student Management - Student"},
+     *      summary="Get list of Disabled Students",
+     *      description="Returns students where is_disabled = true with optional class_id, section_id, academic_year_id, and search filters",
+     *      security={{"sanctum":{}}},
+     *      @OA\Parameter(name="class_id", in="query", required=false, @OA\Schema(type="integer")),
+     *      @OA\Parameter(name="section_id", in="query", required=false, @OA\Schema(type="integer")),
+     *      @OA\Parameter(name="academic_year_id", in="query", required=false, @OA\Schema(type="integer")),
+     *      @OA\Parameter(name="search", in="query", required=false, @OA\Schema(type="string")),
+     *      @OA\Parameter(name="limit", in="query", required=false, @OA\Schema(type="integer", default=15)),
+     *      @OA\Response(response=200, description="Successful operation")
+     * )
+     */
+    public function disabledIndex(Request $request)
+    {
+        $query = Student::with([
+            'user',
+            'class',
+            'section',
+            'academicYear',
+            'category',
+            'academicCategory',
+            'parents',
+        ])->where('students.is_disabled', true);
+
+        if ($request->filled('class_id')) {
+            $query->where('students.class_id', $request->input('class_id'));
+        }
+        if ($request->filled('section_id')) {
+            $query->where('students.section_id', $request->input('section_id'));
+        }
+        if ($request->filled('academic_year_id')) {
+            $query->where('students.academic_year_id', $request->input('academic_year_id'));
+        }
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $query->where(function ($q) use ($search) {
+                $q->where('first_name', 'like', "%{$search}%")
+                  ->orWhere('last_name', 'like', "%{$search}%")
+                  ->orWhere('full_name', 'like', "%{$search}%")
+                  ->orWhere('admission_no', 'like', "%{$search}%")
+                  ->orWhere('student_code', 'like', "%{$search}%")
+                  ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+
+        return $this->respondPaginatedOrAll($query->latest('disable_date')->latest('id'), $request);
+    }
+
+    /**
+     * @OA\Post(
+     *      path="/api/students/{id}/disable",
+     *      operationId="disableStudent",
+     *      tags={"2. Student Management - Student"},
+     *      summary="Disable a student",
+     *      description="Marks student as disabled, sets status=false, deactivates linked user login, and removes them from the active student list",
+     *      security={{"sanctum":{}}},
+     *      @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *      @OA\RequestBody(
+     *          required=false,
+     *          @OA\JsonContent(
+     *              @OA\Property(property="disable_reason", type="string", example="Transferred to another school"),
+     *              @OA\Property(property="disable_date", type="string", format="date", example="2026-12-15")
+     *          )
+     *      ),
+     *      @OA\Response(response=200, description="Student disabled successfully")
+     * )
+     */
+    public function disable(Request $request, $id)
+    {
+        $student = Student::with('user')->findOrFail($id);
+
+        $validator = Validator::make($request->all(), [
+            'disable_reason' => 'nullable|string|max:500',
+            'disable_date'   => 'nullable|date',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['success' => false, 'errors' => $validator->errors()], 422);
+        }
+
+        $student->update([
+            'is_disabled'    => true,
+            'status'         => false,
+            'disable_reason' => $request->input('disable_reason'),
+            'disable_date'   => $request->input('disable_date') ?? now()->toDateString(),
+        ]);
+
+        if ($student->user) {
+            $student->user->update(['is_active' => false]);
+            $student->user->tokens()->delete();
+        }
+
+        \App\Services\ErpNotificationService::notifyStudent(
+            $student,
+            'Student Disabled',
+            ($student->full_name ?? trim($student->first_name . ' ' . $student->last_name)) . ' has been marked as disabled.',
+            ['type' => 'student_disabled', 'student_id' => $student->id],
+            'student',
+            false,
+            true,
+            false,
+            true
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Student disabled successfully',
+            'data'    => $student->fresh(['user', 'class', 'section']),
+        ]);
+    }
+
+    /**
+     * @OA\Post(
+     *      path="/api/students/{id}/enable",
+     *      operationId="enableStudent",
+     *      tags={"2. Student Management - Student"},
+     *      summary="Re-enable a disabled student",
+     *      description="Restores student to active status and re-activates linked user login",
+     *      security={{"sanctum":{}}},
+     *      @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *      @OA\Response(response=200, description="Student enabled successfully")
+     * )
+     */
+    public function enable($id)
+    {
+        $student = Student::with('user')->findOrFail($id);
+
+        $student->update([
+            'is_disabled'    => false,
+            'status'         => true,
+            'disable_reason' => null,
+            'disable_date'   => null,
+        ]);
+
+        if ($student->user) {
+            $student->user->update(['is_active' => true]);
+        }
+
+        \App\Services\ErpNotificationService::notifyStudent(
+            $student,
+            'Student Enabled',
+            ($student->full_name ?? trim($student->first_name . ' ' . $student->last_name)) . ' has been re-enabled.',
+            ['type' => 'student_enabled', 'student_id' => $student->id],
+            'student',
+            false,
+            true,
+            false,
+            true
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Student enabled successfully',
+            'data'    => $student->fresh(['user', 'class', 'section']),
         ]);
     }
 
