@@ -34,7 +34,11 @@ class RouteController extends Controller
 
         if ($request->filled('search')) {
             $search = trim($request->input('search'));
-            $query->where('title', 'like', "%{$search}%");
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('from', 'like', "%{$search}%")
+                  ->orWhere('to', 'like', "%{$search}%");
+            });
         }
 
         $routes = $query->latest()->get();
@@ -45,6 +49,8 @@ class RouteController extends Controller
                 'sl'             => $index + 1,
                 'title'          => $r->title,
                 'route_title'    => $r->title,
+                'from'           => $r->from,
+                'to'             => $r->to,
                 'fare'           => (float)$r->fare,
                 'fare_formatted' => '₹ ' . number_format((float)$r->fare, 0),
                 'vehicles_count' => $r->vehicles_count,
@@ -72,7 +78,9 @@ class RouteController extends Controller
      *          required=true,
      *          @OA\JsonContent(
      *              required={"title","fare"},
-     *              @OA\Property(property="title", type="string", example="Test Route"),
+     *              @OA\Property(property="title", type="string", example="North Express Route"),
+     *              @OA\Property(property="from", type="string", nullable=true, example="Maloora"),
+     *              @OA\Property(property="to", type="string", nullable=true, example="Lal Chowk"),
      *              @OA\Property(property="fare", type="number", example=200)
      *          )
      *      ),
@@ -84,6 +92,8 @@ class RouteController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'title' => 'required|string|max:255',
+            'from'  => 'nullable|string|max:255',
+            'to'    => 'nullable|string|max:255',
             'fare'  => 'required|numeric|min:0',
         ]);
 
@@ -94,7 +104,7 @@ class RouteController extends Controller
             ], 422);
         }
 
-        $data = $request->only(['title', 'fare']);
+        $data = $request->only(['title', 'from', 'to', 'fare']);
         if ($request->user() && $request->user()->branch_id) {
             $data['branch_id'] = $request->user()->branch_id;
         }
@@ -149,6 +159,8 @@ class RouteController extends Controller
      *          required=true,
      *          @OA\JsonContent(
      *              @OA\Property(property="title", type="string", example="Updated Route"),
+     *              @OA\Property(property="from", type="string", nullable=true, example="Maloora"),
+     *              @OA\Property(property="to", type="string", nullable=true, example="Srinagar"),
      *              @OA\Property(property="fare", type="number", example=250)
      *          )
      *      ),
@@ -161,6 +173,8 @@ class RouteController extends Controller
 
         $validator = Validator::make($request->all(), [
             'title' => 'sometimes|required|string|max:255',
+            'from'  => 'nullable|string|max:255',
+            'to'    => 'nullable|string|max:255',
             'fare'  => 'sometimes|required|numeric|min:0',
         ]);
 
@@ -171,7 +185,7 @@ class RouteController extends Controller
             ], 422);
         }
 
-        $route->update($request->only(['title', 'fare']));
+        $route->update($request->only(['title', 'from', 'to', 'fare']));
 
         $extraUsers = [];
         try {

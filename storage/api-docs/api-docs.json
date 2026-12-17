@@ -18150,7 +18150,17 @@
                                 "properties": {
                                     "title": {
                                         "type": "string",
-                                        "example": "Test Route"
+                                        "example": "North Express Route"
+                                    },
+                                    "from": {
+                                        "type": "string",
+                                        "example": "Maloora",
+                                        "nullable": true
+                                    },
+                                    "to": {
+                                        "type": "string",
+                                        "example": "Lal Chowk",
+                                        "nullable": true
                                     },
                                     "fare": {
                                         "type": "number",
@@ -18233,6 +18243,16 @@
                                     "title": {
                                         "type": "string",
                                         "example": "Updated Route"
+                                    },
+                                    "from": {
+                                        "type": "string",
+                                        "example": "Maloora",
+                                        "nullable": true
+                                    },
+                                    "to": {
+                                        "type": "string",
+                                        "example": "Srinagar",
+                                        "nullable": true
                                     },
                                     "fare": {
                                         "type": "number",

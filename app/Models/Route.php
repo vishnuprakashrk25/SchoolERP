@@ -14,6 +14,8 @@ class Route extends Model
 
     protected $fillable = [
         'title',
+        'from',
+        'to',
         'fare',
         'branch_id',
     ];
